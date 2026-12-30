@@ -23,3 +23,15 @@ test.each([0, -1])('refuses an amount of %i', (amountMinor) => {
     amount: 'Enter an amount greater than zero',
   })
 })
+
+test.each(['', '   '])('refuses "%s" as a reason', (reason) => {
+  expect(checkSalaryChange({ ...change, reason }, latestDate)).toEqual({
+    reason: 'Enter a reason for the change',
+  })
+})
+
+test('reports every problem at once', () => {
+  const errors = checkSalaryChange({ amountMinor: 0, effectiveDate: '2025-12-31', reason: '' }, latestDate)
+
+  expect(Object.keys(errors).sort()).toEqual(['amount', 'effectiveDate', 'reason'])
+})
