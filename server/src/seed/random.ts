@@ -1,3 +1,5 @@
+export type Random = ReturnType<typeof createRandom>
+
 /** Random-looking numbers that are the same every time for the same seed (the mulberry32 method). */
 export function createRandom(seed: number) {
   let state = seed
@@ -13,6 +15,8 @@ export function createRandom(seed: number) {
   return {
     chance: (probability: number) => next() < probability,
     between: (min: number, max: number) => min + next() * (max - min),
+    /** A whole number, with both ends included. */
+    whole: (min: number, max: number) => min + Math.floor(next() * (max - min + 1)),
     pick: <T>(items: T[]) => items[Math.floor(next() * items.length)]!,
     /** Items with a higher weight are picked more often. */
     pickWeighted<T extends { weight: number }>(items: T[]) {
