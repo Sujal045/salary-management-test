@@ -17,5 +17,7 @@ export function checkSalaryChange(change: SalaryChange, latestDate: string): Sal
     errors.effectiveDate = `Choose ${latestDate} or later, because the latest salary starts on that date`
   }
 
+  if (change.reason.trim() === '') errors.reason = 'Enter a reason for the change'
+
   return errors
 }
