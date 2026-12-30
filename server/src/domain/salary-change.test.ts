@@ -1,37 +1,48 @@
 import { expect, test } from 'vitest'
 import { checkSalaryChange } from './salary-change.ts'
 
-const latestDate = '2026-01-01'
+const today = '2026-03-15'
+const existingDates = ['2026-01-01']
 const change = { amountMinor: 9_000_000, effectiveDate: '2026-04-01', reason: 'Annual review' }
 
-test('accepts a change dated after the latest salary record', () => {
-  expect(checkSalaryChange(change, latestDate)).toEqual({})
+test('accepts a change dated after the current salary', () => {
+  expect(checkSalaryChange(change, existingDates, today)).toEqual({})
 })
 
-test('accepts a change on the same date, so a mistake can be corrected', () => {
-  expect(checkSalaryChange({ ...change, effectiveDate: '2026-01-01' }, latestDate)).toEqual({})
+test.each(['2026-01-01', '2025-12-31'])('refuses %s, because the current salary started on 2026-01-01', (effectiveDate) => {
+  expect(checkSalaryChange({ ...change, effectiveDate }, existingDates, today)).toEqual({
+    effectiveDate: 'Choose a date after 2026-01-01, when the current salary started',
+  })
 })
 
-test('refuses a change dated before the latest salary record', () => {
-  expect(checkSalaryChange({ ...change, effectiveDate: '2025-12-31' }, latestDate)).toEqual({
-    effectiveDate: 'Choose 2026-01-01 or later, because the latest salary starts on that date',
+test('accepts a change in April when a raise is already planned for June', () => {
+  expect(checkSalaryChange(change, ['2026-01-01', '2026-06-01'], today)).toEqual({})
+})
+
+test('the planned June raise still becomes the current salary on its date', () => {
+  const dates = ['2026-01-01', '2026-04-01', '2026-06-01']
+  const changeInMay = { ...change, effectiveDate: '2026-05-15' }
+
+  expect(checkSalaryChange(changeInMay, dates, '2026-05-31')).toEqual({})
+  expect(checkSalaryChange(changeInMay, dates, '2026-06-01')).toEqual({
+    effectiveDate: 'Choose a date after 2026-06-01, when the current salary started',
   })
 })
 
 test.each([0, -1])('refuses an amount of %i', (amountMinor) => {
-  expect(checkSalaryChange({ ...change, amountMinor }, latestDate)).toEqual({
+  expect(checkSalaryChange({ ...change, amountMinor }, existingDates, today)).toEqual({
     amount: 'Enter an amount greater than zero',
   })
 })
 
 test.each(['', '   '])('refuses "%s" as a reason', (reason) => {
-  expect(checkSalaryChange({ ...change, reason }, latestDate)).toEqual({
+  expect(checkSalaryChange({ ...change, reason }, existingDates, today)).toEqual({
     reason: 'Enter a reason for the change',
   })
 })
 
 test('reports every problem at once', () => {
-  const errors = checkSalaryChange({ amountMinor: 0, effectiveDate: '2025-12-31', reason: '' }, latestDate)
+  const errors = checkSalaryChange({ amountMinor: 0, effectiveDate: '2025-12-31', reason: '' }, existingDates, today)
 
   expect(Object.keys(errors).sort()).toEqual(['amount', 'effectiveDate', 'reason'])
 })
