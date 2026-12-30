@@ -50,7 +50,8 @@ test.each([
   { search: 'YUKI@', names: ['Yuki Sato'], why: 'part of an email, in any letter case' },
   { search: 'nobody', names: [], why: 'no match' },
   // In SQL, _ means "any character" and % means "anything"
-  { search: 'a_s', names: ['Ana Silva'], why: 'an underscore is only an underscore' },
+  { search: 'a_s', names: ['Ana Silva'], why: 'an underscore in an email' },
+  { search: 'o_c', names: [], why: 'an underscore does not match the space in Bo Chen' },
   { search: '%', names: [], why: 'a percent sign is only a percent sign' },
 ])('searching "$search" finds $names ($why)', async ({ search, names }) => {
   expect(await namesOf({ search })).toEqual(names)
