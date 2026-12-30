@@ -23,6 +23,8 @@ export function checkSalaryChange(
     errors.effectiveDate = `Choose a date after ${currentDate}, when the current salary started`
   } else if (change.effectiveDate > oneYearAfter(today)) {
     errors.effectiveDate = 'Choose a date no more than 12 months from today'
+  } else if (existingDates.includes(change.effectiveDate)) {
+    errors.effectiveDate = `Choose another date, because a salary change is already planned for ${change.effectiveDate}`
   }
 
   if (change.reason.trim() === '') errors.reason = 'Enter a reason for the change'
