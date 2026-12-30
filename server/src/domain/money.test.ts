@@ -14,3 +14,15 @@ test.each([
 ])('reads $text $currency.code as $amountMinor minor units', ({ text, currency, amountMinor }) => {
   expect(parseMoney(text, currency)).toEqual({ amountMinor, currencyCode: currency.code })
 })
+
+test.each([
+  { text: '85000.505', currency: USD, message: 'Enter a USD amount using digits and at most 2 decimals' },
+  { text: '100.5', currency: JPY, message: 'Enter a JPY amount using digits and no decimals' },
+  { text: '85,000', currency: USD, message: 'Enter a USD amount using digits and at most 2 decimals' },
+  { text: '-5', currency: USD, message: 'Enter a USD amount using digits and at most 2 decimals' },
+  { text: 'abc', currency: USD, message: 'Enter a USD amount using digits and at most 2 decimals' },
+  { text: '', currency: USD, message: 'Enter a USD amount using digits and at most 2 decimals' },
+  { text: '99999999999999999', currency: USD, message: 'This amount is too large' },
+])('refuses "$text" $currency.code', ({ text, currency, message }) => {
+  expect(() => parseMoney(text, currency)).toThrow(message)
+})
