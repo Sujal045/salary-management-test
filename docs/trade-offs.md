@@ -28,4 +28,5 @@ Each entry gives the decision, what else was possible, why, and what would chang
 | Page by page number (`OFFSET`) | Cursor paging | HR can jump to a page and see a total. Sorting always ends with the id, so ties keep a stable order | The table grows far beyond 10,000 rows |
 | One service for API and web | Two deployments | One URL, no cross-origin setup, one thing to deploy | The two need to scale or release separately |
 | Drizzle ORM | Raw SQL; Prisma | Typed queries that stay close to SQL, and it runs on both Neon and PGlite | Most queries end up as raw SQL anyway |
+| Our own small generator for the sample data | Faker library | The same data every time, even after packages are updated, and pay that fits the job title and country. The cost: short name lists, so names repeat, and pay levels are invented, not survey data | We need more variety than the lists give |
 | Free hosting | Paid instance | Enough for a demo. The cost: the service and the database sleep when idle, so the first visit is slow | Real users depend on it |
