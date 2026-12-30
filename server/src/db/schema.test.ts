@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from 'vitest'
-import { countries, currencies, departments, employees, jobTitles, salaryRecords } from './schema.ts'
+import { employees, salaryRecords } from './schema.ts'
 import { createTestDatabase } from './test-database.ts'
 
 let db: Awaited<ReturnType<typeof createTestDatabase>>
@@ -15,10 +15,6 @@ const salary = {
 
 beforeAll(async () => {
   db = await createTestDatabase()
-  await db.insert(currencies).values({ code: 'USD', minorDigits: 2, usdMicrosPerUnit: 1_000_000, rateAsOf: '2026-01-01' })
-  await db.insert(countries).values({ code: 'US', name: 'United States', currencyCode: 'USD' })
-  await db.insert(departments).values({ name: 'Engineering' })
-  await db.insert(jobTitles).values({ name: 'Engineer' })
   await db.insert(employees).values(ana)
   await db.insert(salaryRecords).values(salary)
 })
