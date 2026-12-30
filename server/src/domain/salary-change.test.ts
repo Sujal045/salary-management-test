@@ -39,6 +39,14 @@ test.each(['2027-03-16', '2206-04-01'])('refuses %s, because it is more than 12 
   })
 })
 
+test('refuses the date of a planned change, because each date can have only one salary', () => {
+  const changeInJune = { ...change, effectiveDate: '2026-06-01' }
+
+  expect(checkSalaryChange(changeInJune, ['2026-01-01', '2026-06-01'], today)).toEqual({
+    effectiveDate: 'Choose another date, because a salary change is already planned for 2026-06-01',
+  })
+})
+
 test.each([0, -1])('refuses an amount of %i', (amountMinor) => {
   expect(checkSalaryChange({ ...change, amountMinor }, existingDates, today)).toEqual({
     amount: 'Enter an amount greater than zero',
