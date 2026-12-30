@@ -1,0 +1,1 @@
+ALTER TABLE "salary_records" ADD CONSTRAINT "salary_records_employee_date_unique" UNIQUE("employee_id","effective_date");

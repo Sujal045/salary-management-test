@@ -42,9 +42,10 @@ test.each([
 test.each([
   { problem: 'for an unknown employee', values: { employeeId: 99 }, constraint: 'salary_records_employee_id_employees_id_fk' },
   { problem: 'in an unknown currency', values: { currencyCode: 'XXX' }, constraint: 'salary_records_currency_code_currencies_code_fk' },
+  { problem: 'on a date that already has one', values: { effectiveDate: '2026-01-01' }, constraint: 'salary_records_employee_date_unique' },
   { problem: 'of zero', values: { amountMinor: 0 }, constraint: 'salary_records_amount_positive' },
 ])('a salary cannot be $problem', async ({ values, constraint }) => {
-  const insert = db.insert(salaryRecords).values({ ...salary, ...values })
+  const insert = db.insert(salaryRecords).values({ ...salary, effectiveDate: '2026-02-01', ...values })
 
   await expect(insert).rejects.toMatchObject({ cause: { constraint } })
 })

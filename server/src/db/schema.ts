@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { bigint, check, date, integer, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
+import { bigint, check, date, integer, pgTable, text, timestamp, unique, uniqueIndex } from 'drizzle-orm/pg-core'
 
 export const currencies = pgTable('currencies', {
   code: text().primaryKey(),
@@ -53,5 +53,8 @@ export const salaryRecords = pgTable(
     reason: text().notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [check('salary_records_amount_positive', sql`${table.amountMinor} > 0`)],
+  (table) => [
+    check('salary_records_amount_positive', sql`${table.amountMinor} > 0`),
+    unique('salary_records_employee_date_unique').on(table.employeeId, table.effectiveDate),
+  ],
 )
