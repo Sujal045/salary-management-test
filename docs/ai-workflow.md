@@ -8,3 +8,4 @@ or when a test catches an AI mistake. I review each entry before it is added.
 
 | Asked | AI suggested | I decided | Checked by | Commit |
 | --- | --- | --- | --- | --- |
+| Build the money rule test-first | Push each failing test together with its fix, so CI only checks the passing version | Push failing tests on their own, so the red cross shows on GitHub | CI fails on both test commits | `afbc045`, `cef2d46` |

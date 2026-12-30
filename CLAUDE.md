@@ -37,6 +37,8 @@ If these rules conflict with the official assessment brief, the brief wins. Say 
 - Commit only when the author has agreed to it.
 - Tests, type-check and lint pass before every commit. The only exception is a deliberate
   `test:` commit in the domain phase that contains just a failing test.
+- In the domain phase, push each `test:` commit on its own and let CI fail before pushing the
+  `feat:` commit that passes.
 - Small, real commits as we go. Never squash, batch history at the end, or change dates.
 - Prefixes include `test:`, `feat:`, `refactor:` and `docs:`. Add a body when there is a reason worth recording.
 - Never commit API keys, database URLs, personal data, or the assessment `.docx`.
