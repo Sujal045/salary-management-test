@@ -53,7 +53,11 @@ export async function listEmployees(db: Database, query: EmployeeQuery, today: s
     .leftJoin(current, eq(current.employeeId, employees.id))
     .where(matches(query))
     // Ends with the id, so that ties keep the same order on every page
-    .orderBy(sql`${sortColumn} ${sql.raw(direction)} nulls last`, employees.fullName, employees.id)
+    .orderBy(
+      direction === 'desc' ? sql`${sortColumn} desc nulls last` : sql`${sortColumn} asc nulls last`,
+      employees.fullName,
+      employees.id,
+    )
     .limit(query.pageSize)
     .offset((query.page - 1) * query.pageSize)
   const total = await db.$count(employees, matches(query))
