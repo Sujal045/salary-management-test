@@ -56,3 +56,13 @@ test.each([
 ])('searching "$search" finds $names ($why)', async ({ search, names }) => {
   expect(await namesOf({ search })).toEqual(names)
 })
+
+test.each([
+  { filters: { countryCode: 'JP' }, names: ['Yuki Sato'] },
+  { filters: { departmentId: 1 }, names: ['Ana Silva', 'Bo Chen'] },
+  { filters: { jobTitleId: 2 }, names: ['Yuki Sato'] },
+  { filters: { countryCode: 'US', search: 'bo' }, names: ['Bo Chen'] },
+  { filters: { countryCode: 'JP', departmentId: 1 }, names: [] },
+])('filtering by $filters finds $names', async ({ filters, names }) => {
+  expect(await namesOf(filters)).toEqual(names)
+})

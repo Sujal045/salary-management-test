@@ -1,11 +1,15 @@
-import { eq, ilike, or } from 'drizzle-orm'
+import { and, eq, ilike, or } from 'drizzle-orm'
 import type { Database } from './database.ts'
 import { salariesOn } from './employees.ts'
 import { countries, departments, employees, jobTitles } from './schema.ts'
 
+/** Every filter is optional. An employee must match all the ones that are given. */
 export type EmployeeFilters = {
   /** Part of a name or an email, in any letter case. */
   search?: string
+  countryCode?: string
+  departmentId?: number
+  jobTitleId?: number
 }
 
 /** Employees in name order. The salary is null for someone who has not started yet. */
@@ -27,8 +31,18 @@ export async function listEmployees(db: Database, filters: EmployeeFilters, toda
     .innerJoin(departments, eq(departments.id, employees.departmentId))
     .innerJoin(jobTitles, eq(jobTitles.id, employees.jobTitleId))
     .leftJoin(current, eq(current.employeeId, employees.id))
-    .where(filters.search ? matchesSearch(filters.search) : undefined)
+    .where(matches(filters))
     .orderBy(employees.fullName, employees.id)
+}
+
+function matches({ search, countryCode, departmentId, jobTitleId }: EmployeeFilters) {
+  // and() skips the conditions that are undefined
+  return and(
+    search ? matchesSearch(search) : undefined,
+    countryCode ? eq(employees.countryCode, countryCode) : undefined,
+    departmentId ? eq(employees.departmentId, departmentId) : undefined,
+    jobTitleId ? eq(employees.jobTitleId, jobTitleId) : undefined,
+  )
 }
 
 function matchesSearch(search: string) {
