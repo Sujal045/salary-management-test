@@ -29,6 +29,15 @@ test('the planned June raise still becomes the current salary on its date', () =
   })
 })
 
+test('for someone who has not started yet, a change must come after the first salary', () => {
+  const plannedDates = ['2026-07-01', '2026-05-01']
+
+  expect(checkSalaryChange({ ...change, effectiveDate: '2026-04-30' }, plannedDates, today)).toEqual({
+    effectiveDate: 'Choose a date after 2026-05-01, when the first salary starts',
+  })
+  expect(checkSalaryChange({ ...change, effectiveDate: '2026-05-02' }, plannedDates, today)).toEqual({})
+})
+
 test('accepts a date exactly 12 months ahead', () => {
   expect(checkSalaryChange({ ...change, effectiveDate: '2027-03-15' }, existingDates, today)).toEqual({})
 })
