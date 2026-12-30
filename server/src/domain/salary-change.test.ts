@@ -29,6 +29,16 @@ test('the planned June raise still becomes the current salary on its date', () =
   })
 })
 
+test('accepts a date exactly 12 months ahead', () => {
+  expect(checkSalaryChange({ ...change, effectiveDate: '2027-03-15' }, existingDates, today)).toEqual({})
+})
+
+test.each(['2027-03-16', '2206-04-01'])('refuses %s, because it is more than 12 months ahead', (effectiveDate) => {
+  expect(checkSalaryChange({ ...change, effectiveDate }, existingDates, today)).toEqual({
+    effectiveDate: 'Choose a date no more than 12 months from today',
+  })
+})
+
 test.each([0, -1])('refuses an amount of %i', (amountMinor) => {
   expect(checkSalaryChange({ ...change, amountMinor }, existingDates, today)).toEqual({
     amount: 'Enter an amount greater than zero',
