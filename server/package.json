@@ -6,15 +6,19 @@
     "dev": "node --watch src/main.ts",
     "start": "node src/main.ts",
     "test": "vitest run",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
+    "drizzle-orm": "^0.45.4",
     "express": "^5.3.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@types/express": "^5.0.6",
     "@types/node": "^24.19.5",
     "@types/supertest": "^7.2.1",
+    "drizzle-kit": "^0.31.11",
     "supertest": "^7.3.2",
     "vitest": "^5.1.2"
   }

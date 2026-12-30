@@ -87,9 +87,15 @@ erDiagram
   before today. If two records share a date, the one entered last (highest `id`) wins, which is
   how a typing mistake is corrected.
 - **Salary records are only ever added.** The application has no update or delete for them.
+- **The database refuses bad data by itself:** a repeated email in any letter case, an unknown
+  country, department, job title, employee or currency, and a salary of zero or less.
 - **Every employee starts with one salary record**, created in the same transaction.
 - **Index:** `salary_records (employee_id, effective_date desc, id desc)` serves the current
   salary lookup. Any other index must be justified by a measurement in `performance.md`.
+
+The tables are defined in `server/src/db/schema.ts`. After changing them, run
+`npm run db:generate -w server` to write a new SQL migration, and commit it. Tests build their
+database from the same migrations that production uses.
 
 ## How a salary change flows
 
