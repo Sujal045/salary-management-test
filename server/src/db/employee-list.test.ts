@@ -1,0 +1,41 @@
+import { beforeAll, expect, test } from 'vitest'
+import { listEmployees } from './employee-list.ts'
+import { createEmployee } from './employees.ts'
+import { countries, currencies, departments, jobTitles } from './schema.ts'
+import { createTestDatabase } from './test-database.ts'
+
+const today = '2026-03-15'
+let db: Awaited<ReturnType<typeof createTestDatabase>>
+
+beforeAll(async () => {
+  db = await createTestDatabase()
+  await db.insert(currencies).values({ code: 'JPY', minorDigits: 0, usdMicrosPerUnit: 6_700, rateAsOf: '2026-01-01' })
+  await db.insert(countries).values({ code: 'JP', name: 'Japan', currencyCode: 'JPY' })
+  await db.insert(departments).values({ name: 'Finance' })
+  await db.insert(jobTitles).values({ name: 'Accountant' })
+
+  const usd = { amountMinor: 9_000_000, currencyCode: 'USD', effectiveDate: '2026-01-01', reason: 'Hired' }
+  const yen = { ...usd, amountMinor: 6_000_000, currencyCode: 'JPY' }
+  const engineer = { countryCode: 'US', departmentId: 1, jobTitleId: 1 }
+  const accountant = { countryCode: 'JP', departmentId: 2, jobTitleId: 2 }
+  await createEmployee(db, { ...accountant, fullName: 'Yuki Sato', email: 'yuki@example.com' }, yen)
+  await createEmployee(db, { ...engineer, fullName: 'Ana Silva', email: 'ana_silva@example.com' }, usd)
+  await createEmployee(db, { ...engineer, fullName: 'Bo Chen', email: 'bo@example.com' }, { ...usd, effectiveDate: '2026-04-01' })
+})
+
+test('lists employees by name, with the salary in effect today', async () => {
+  expect(await listEmployees(db, today)).toEqual([
+    {
+      id: 2,
+      fullName: 'Ana Silva',
+      email: 'ana_silva@example.com',
+      country: 'United States',
+      department: 'Engineering',
+      jobTitle: 'Engineer',
+      currentSalary: { amountMinor: 9_000_000, currencyCode: 'USD' },
+    },
+    // Bo starts in April, so there is no salary yet
+    expect.objectContaining({ fullName: 'Bo Chen', currentSalary: null }),
+    expect.objectContaining({ fullName: 'Yuki Sato', currentSalary: { amountMinor: 6_000_000, currencyCode: 'JPY' } }),
+  ])
+})
