@@ -16,7 +16,7 @@ export function parseMoney(text: string, currency: Currency): Money {
 
   if (!/^\d+(\.\d+)?$/.test(text) || fraction.length > currency.minorDigits) {
     const decimals = currency.minorDigits === 0 ? 'no' : `at most ${currency.minorDigits}`
-    throw new Error(`Enter a ${currency.code} amount using digits and ${decimals} decimals`)
+    throw new Error(`Enter the ${currency.code} amount using digits and ${decimals} decimals`)
   }
 
   const amountMinor = Number(whole + fraction.padEnd(currency.minorDigits, '0'))
