@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { convertToUsd } from './conversion.ts'
+import { convertToUsd, totalInUsd } from './conversion.ts'
 
 // Made-up rates. usdMicrosPerUnit is the value of one unit in millionths of a dollar.
 const USD = { code: 'USD', minorDigits: 2, usdMicrosPerUnit: 1_000_000 }
@@ -20,4 +20,18 @@ test.each([
   { name: 'stays exact for a payroll of 120 million EUR', amountMinor: 12_000_069_407, currency: { ...EUR, usdMicrosPerUnit: 1_083_457 }, cents: 13_001_559_199 },
 ])('$name', ({ amountMinor, currency, cents }) => {
   expect(convertToUsd(amountMinor, currency)).toEqual({ amountMinor: cents, currencyCode: 'USD' })
+})
+
+test('the USD total is the sum of the rounded figures shown for each country', () => {
+  // Shown as 0.01 and 0.06 USD. Rounding only the sum would give 0.06, which does not add up on screen.
+  const totals = [
+    { amountMinor: 1, currency: JPY },
+    { amountMinor: 5, currency: EUR },
+  ]
+
+  expect(totalInUsd(totals)).toEqual({ amountMinor: 7, currencyCode: 'USD' })
+})
+
+test('the USD total of nothing is zero', () => {
+  expect(totalInUsd([])).toEqual({ amountMinor: 0, currencyCode: 'USD' })
 })
