@@ -5,3 +5,7 @@
 .env
 .env.*
 !.env.example
+
+# Installed packages and test output
+node_modules/
+coverage/
