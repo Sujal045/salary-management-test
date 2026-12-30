@@ -39,8 +39,7 @@ tedious. This web app lets the HR Manager manage it in one place and answer ques
 | Bonus and equity | Base pay answers the questions above |
 | Leavers and deletion | Not in the brief. **Limit:** someone who leaves still counts in the figures |
 | Moving to another country | Changes the currency of the whole salary history |
-
-**If time allows:** export the filtered list to CSV, then import CSV with errors shown per row.
+| CSV import and export | The seed script already covers the demo |
 
 ## Done when
 
