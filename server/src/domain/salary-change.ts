@@ -16,11 +16,14 @@ export function checkSalaryChange(
 ): SalaryChangeErrors {
   const errors: SalaryChangeErrors = {}
   const currentDate = currentSalaryDate(existingDates, today)
+  const firstDate = existingDates.toSorted()[0]
 
   if (change.amountMinor <= 0) errors.amount = 'Enter an amount greater than zero'
 
   if (currentDate && change.effectiveDate <= currentDate) {
     errors.effectiveDate = `Choose a date after ${currentDate}, when the current salary started`
+  } else if (!currentDate && firstDate && change.effectiveDate <= firstDate) {
+    errors.effectiveDate = `Choose a date after ${firstDate}, when the first salary starts`
   } else if (change.effectiveDate > oneYearAfter(today)) {
     errors.effectiveDate = 'Choose a date no more than 12 months from today'
   } else if (existingDates.includes(change.effectiveDate)) {
