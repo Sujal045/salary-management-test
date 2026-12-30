@@ -137,6 +137,19 @@ in SQL, so only integers leave the database.
   show a message beside each input. Statuses: 400 invalid input, 404 not found, 409 conflict.
 - **Secrets** come from environment variables only. `.env.example` lists the names, not values.
 
+## Deployment
+
+One Render Web Service, created by hand in the Render dashboard with these settings:
+
+| Setting | Value |
+| --- | --- |
+| Region | Oregon. The database will be created in the same region |
+| Plan | Free |
+| Build command | `npm ci && npm run build` |
+| Start command | `npm start` |
+| Health check path | `/api/health` |
+| Auto-deploy | After CI checks pass, so a failing commit never reaches the live site |
+
 ## Tests
 
 | Level | Covers | Runs on |
