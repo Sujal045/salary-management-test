@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from 'vitest'
-import { listEmployees } from './employee-list.ts'
+import { type EmployeeFilters, listEmployees } from './employee-list.ts'
 import { createEmployee } from './employees.ts'
 import { countries, currencies, departments, jobTitles } from './schema.ts'
 import { createTestDatabase } from './test-database.ts'
@@ -24,7 +24,7 @@ beforeAll(async () => {
 })
 
 test('lists employees by name, with the salary in effect today', async () => {
-  expect(await listEmployees(db, today)).toEqual([
+  expect(await listEmployees(db, {}, today)).toEqual([
     {
       id: 2,
       fullName: 'Ana Silva',
@@ -38,4 +38,20 @@ test('lists employees by name, with the salary in effect today', async () => {
     expect.objectContaining({ fullName: 'Bo Chen', currentSalary: null }),
     expect.objectContaining({ fullName: 'Yuki Sato', currentSalary: { amountMinor: 6_000_000, currencyCode: 'JPY' } }),
   ])
+})
+
+async function namesOf(filters: EmployeeFilters) {
+  const employees = await listEmployees(db, filters, today)
+  return employees.map((employee) => employee.fullName)
+}
+
+test.each([
+  { search: 'silva', names: ['Ana Silva'], why: 'part of a name, in any letter case' },
+  { search: 'YUKI@', names: ['Yuki Sato'], why: 'part of an email, in any letter case' },
+  { search: 'nobody', names: [], why: 'no match' },
+  // In SQL, _ means "any character" and % means "anything"
+  { search: 'a_s', names: ['Ana Silva'], why: 'an underscore is only an underscore' },
+  { search: '%', names: [], why: 'a percent sign is only a percent sign' },
+])('searching "$search" finds $names ($why)', async ({ search, names }) => {
+  expect(await namesOf({ search })).toEqual(names)
 })
