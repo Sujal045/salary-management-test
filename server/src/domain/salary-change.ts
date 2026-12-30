@@ -15,7 +15,7 @@ export function checkSalaryChange(
   today: string,
 ): SalaryChangeErrors {
   const errors: SalaryChangeErrors = {}
-  const currentDate = existingDates.filter((date) => date <= today).sort().at(-1)
+  const currentDate = currentSalaryDate(existingDates, today)
 
   if (change.amountMinor <= 0) errors.amount = 'Enter an amount greater than zero'
 
@@ -30,6 +30,11 @@ export function checkSalaryChange(
   if (change.reason.trim() === '') errors.reason = 'Enter a reason for the change'
 
   return errors
+}
+
+/** The same rule as salariesOn in db/employees.ts. A test checks that they agree. */
+export function currentSalaryDate(dates: string[], today: string) {
+  return dates.filter((date) => date <= today).sort().at(-1)
 }
 
 function oneYearAfter(date: string) {

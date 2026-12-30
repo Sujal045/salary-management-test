@@ -1,4 +1,5 @@
 import { beforeAll, expect, test } from 'vitest'
+import { currentSalaryDate } from '../domain/salary-change.ts'
 import { createEmployee, findEmployee } from './employees.ts'
 import { employees, salaryRecords } from './schema.ts'
 import { createTestDatabase } from './test-database.ts'
@@ -48,4 +49,17 @@ test('someone who has not started yet has no current salary', async () => {
 
 test('an unknown employee is not found', async () => {
   expect(await findEmployee(db, 999, '2026-03-15')).toBeUndefined()
+})
+
+test('SQL and the salary change check agree on the current salary', async () => {
+  const dates = ['2026-01-01', '2026-04-01', '2026-06-01']
+  const id = await createEmployee(db, { ...ana, email: 'agree@example.com' }, hired)
+  await db.insert(salaryRecords).values(
+    ['2026-06-01', '2026-04-01'].map((effectiveDate) => ({ ...hired, effectiveDate, employeeId: id })),
+  )
+
+  for (const today of ['2025-12-31', '2026-01-01', '2026-03-31', '2026-04-01', '2026-05-31', '2026-06-01']) {
+    const employee = await findEmployee(db, id, today)
+    expect(employee?.currentSalary?.effectiveDate, today).toBe(currentSalaryDate(dates, today))
+  }
 })
