@@ -84,14 +84,14 @@ erDiagram
 ```
 
 - **Current salary** is not stored. It is the record with the latest `effective_date` on or
-  before today. If two records share a date, the one entered last (highest `id`) wins, which is
-  how a typing mistake is corrected.
+  before today. An employee never has two records on the same date.
 - **Salary records are only ever added.** The application has no update or delete for them.
 - **The database refuses bad data by itself:** a repeated email in any letter case, an unknown
-  country, department, job title, employee or currency, and a salary of zero or less.
+  country, department, job title, employee or currency, a salary of zero or less, and a second
+  salary on the same date.
 - **Every employee starts with one salary record**, created in the same transaction.
-- **Index:** `salary_records (employee_id, effective_date desc, id desc)` serves the current
-  salary lookup. Any other index must be justified by a measurement in `performance.md`.
+- **Index:** the unique constraint on `salary_records (employee_id, effective_date)` also serves
+  the current salary lookup. Any other index must be justified by a measurement in `performance.md`.
 
 The tables are defined in `server/src/db/schema.ts`. After changing them, run
 `npm run db:generate -w server` to write a new SQL migration, and commit it. Tests build their
@@ -113,8 +113,8 @@ sequenceDiagram
     S-->>R: Not found, or changed since opened
     R-->>HR: 404 or 409
   else Version matched
-    S->>D: Read the latest salary record
-    S->>S: Date must not be before that record
+    S->>D: Read the dates of the employee's salary records
+    S->>S: Check the amount, date and reason
     S->>D: Insert the new record and commit
     S-->>R: The new record
     R-->>HR: 201 with the new record
@@ -124,6 +124,10 @@ sequenceDiagram
 The request carries the amount, date, reason and the version the HR Manager opened. If a rule
 fails after the version was raised, the transaction rolls back and nothing changes. Editing an
 employee uses the same version check.
+
+A new salary must start after the one in effect today and at most 12 months ahead. A raise that is
+already planned for later does not block it. The response will include any later planned raise, and
+the page will warn HR about it before saving and mark planned raises in the history.
 
 ## How an insight is calculated
 
