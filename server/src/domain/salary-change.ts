@@ -1,0 +1,19 @@
+/** Dates are written as YYYY-MM-DD, so comparing them as text puts them in date order. */
+export type SalaryChange = {
+  amountMinor: number
+  effectiveDate: string
+  reason: string
+}
+
+/** One message for each field that has a problem. Empty when the change is allowed. */
+export type SalaryChangeErrors = Partial<Record<'amount' | 'effectiveDate' | 'reason', string>>
+
+export function checkSalaryChange(change: SalaryChange, latestDate: string): SalaryChangeErrors {
+  const errors: SalaryChangeErrors = {}
+
+  if (change.effectiveDate < latestDate) {
+    errors.effectiveDate = `Choose ${latestDate} or later, because the latest salary starts on that date`
+  }
+
+  return errors
+}
