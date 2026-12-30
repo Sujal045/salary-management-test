@@ -9,7 +9,8 @@ tedious. This web app lets the HR Manager manage it in one place and answer ques
 
 ## Features
 
-1. **Find employees.** Search by name or email; filter by country, department and job title; sort; move through pages.
+1. **Find employees.** Search by name or email; filter by country, department and job title; sort;
+   move through pages. Sorting by salary needs one country selected, so currencies are never mixed.
 2. **Add and edit an employee.** Errors appear beside the field. If the record changed since it
    was opened, the save is refused with a clear message.
 3. **Change a salary.** Each change is a new dated record with a reason. Nothing is overwritten,
