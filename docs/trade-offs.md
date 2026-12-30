@@ -12,6 +12,7 @@ Each entry gives the decision, what else was possible, why, and what would chang
 | Correct a mistake by adding a record | Edit or delete the wrong one | The history stays complete. The cost: mistakes stay visible, and the correction must start at least one day after the wrong salary | HR needs to hide or mark mistakes |
 | Compare a new salary date with the salary in effect today | Our old rule: compare it with the latest record | Under the old rule, a raise planned for June blocked a change in April, and a mistyped year such as 2206 blocked every normal raise after it. Now dates can be at most 12 months ahead, each date has one salary, and HR will be warned about a later planned raise but not blocked. **Known limit:** a planned raise cannot be corrected or cancelled yet | HR needs to correct or cancel a planned raise |
 | Sort by salary only when one country is selected | Sort everyone by raw amount; sort by USD value | 5,000,000 yen is not more than 90,000 dollars, so a raw sort would mislead | HR asks for one worldwide ranking. Then sort by USD value |
+| Search and sorting treat accented letters as different letters | PostgreSQL's `unaccent` extension and a language-aware sort order | Simpler, and enough for a demo. The cost: searching "Jose" does not find "José", and "Élodie" can sort after "Zoe" | HR cannot find people by typing plain letters |
 | Leavers are not handled | A leaving date on the employee | Not in the brief. The cost: they still count in the figures | First real use. It is the most likely next feature |
 
 ## Technical

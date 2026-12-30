@@ -124,7 +124,8 @@ The request carries the amount, date, reason and the version the HR Manager open
 employee gets a 404, and a failed check a 400, before anything is saved. Saving raises the version
 and adds the record in one transaction. Editing an employee uses the same version check.
 
-A new salary must start after the one in effect today and at most 12 months ahead. A raise that is
+A new salary must start after the one in effect today and at most 12 months ahead. For someone who
+has not started yet, it must start after their first salary. A raise that is
 already planned for later does not block it. The response will include any later planned raise, and
 the page will warn HR about it before saving and mark planned raises in the history.
 
