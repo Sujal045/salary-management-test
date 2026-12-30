@@ -12,11 +12,17 @@ export type EmployeeFilters = {
   jobTitleId?: number
 }
 
-/** Employees in name order. The salary is null for someone who has not started yet. */
-export async function listEmployees(db: Database, filters: EmployeeFilters, today: string) {
+export type EmployeeQuery = EmployeeFilters & {
+  /** The first page is 1. */
+  page: number
+  pageSize: number
+}
+
+/** One page of employees in name order, and how many match in total. The salary is null for someone who has not started yet. */
+export async function listEmployees(db: Database, query: EmployeeQuery, today: string) {
   const current = salariesOn(db, today)
 
-  return db
+  const page = await db
     .select({
       id: employees.id,
       fullName: employees.fullName,
@@ -31,8 +37,13 @@ export async function listEmployees(db: Database, filters: EmployeeFilters, toda
     .innerJoin(departments, eq(departments.id, employees.departmentId))
     .innerJoin(jobTitles, eq(jobTitles.id, employees.jobTitleId))
     .leftJoin(current, eq(current.employeeId, employees.id))
-    .where(matches(filters))
+    .where(matches(query))
     .orderBy(employees.fullName, employees.id)
+    .limit(query.pageSize)
+    .offset((query.page - 1) * query.pageSize)
+  const total = await db.$count(employees, matches(query))
+
+  return { employees: page, total }
 }
 
 function matches({ search, countryCode, departmentId, jobTitleId }: EmployeeFilters) {
