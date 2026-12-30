@@ -1,8 +1,10 @@
-import { desc, eq, lte } from 'drizzle-orm'
+import { and, desc, eq, lte } from 'drizzle-orm'
 import type { Database } from './database.ts'
 import { employees, salaryRecords } from './schema.ts'
 
 export type NewEmployee = Omit<typeof employees.$inferInsert, 'id' | 'version'>
+/** The country is left out, because changing it would change the currency of the salary history. */
+export type EmployeeChanges = Omit<NewEmployee, 'countryCode'>
 export type NewSalary = Omit<typeof salaryRecords.$inferInsert, 'id' | 'employeeId' | 'createdAt'>
 
 /** Saves both or neither, so there is never an employee without a salary. */
@@ -50,4 +52,30 @@ export async function findEmployee(db: Database, id: number, today: string) {
   const currentSalary = salaryHistory.find((salary) => salary.effectiveDate === currentDate)
 
   return { ...employee, currentSalary, salaryHistory }
+}
+
+/** Returns false, and saves nothing, when the employee has changed since that version was read. */
+export async function updateEmployee(db: Database, id: number, version: number, changes: EmployeeChanges) {
+  const updated = await db
+    .update(employees)
+    .set({ ...changes, version: version + 1 })
+    .where(and(eq(employees.id, id), eq(employees.version, version)))
+    .returning({ id: employees.id })
+
+  return updated.length === 1
+}
+
+/** Returns false, and saves nothing, when the employee has changed since that version was read. */
+export async function addSalaryRecord(db: Database, employeeId: number, version: number, salary: NewSalary) {
+  return db.transaction(async (tx) => {
+    const updated = await tx
+      .update(employees)
+      .set({ version: version + 1 })
+      .where(and(eq(employees.id, employeeId), eq(employees.version, version)))
+      .returning({ id: employees.id })
+    if (updated.length === 0) return false
+
+    await tx.insert(salaryRecords).values({ ...salary, employeeId })
+    return true
+  })
 }

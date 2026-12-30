@@ -1,6 +1,6 @@
 import { beforeAll, expect, test } from 'vitest'
 import { currentSalaryDate } from '../domain/salary-change.ts'
-import { createEmployee, findEmployee } from './employees.ts'
+import { addSalaryRecord, createEmployee, findEmployee, updateEmployee } from './employees.ts'
 import { employees, salaryRecords } from './schema.ts'
 import { createTestDatabase } from './test-database.ts'
 
@@ -62,4 +62,33 @@ test('SQL and the salary change check agree on the current salary', async () => 
     const employee = await findEmployee(db, id, today)
     expect(employee?.currentSalary?.effectiveDate, today).toBe(currentSalaryDate(dates, today))
   }
+})
+
+test('of two edits based on the same version, only the first is saved', async () => {
+  const id = await createEmployee(db, { ...ana, email: 'edits@example.com' }, hired)
+  const changes = { email: 'edits@example.com', departmentId: 1, jobTitleId: 1 }
+
+  expect(await updateEmployee(db, id, 1, { ...changes, fullName: 'First edit' })).toBe(true)
+  expect(await updateEmployee(db, id, 1, { ...changes, fullName: 'Second edit' })).toBe(false)
+
+  expect(await findEmployee(db, id, '2026-03-15')).toMatchObject({ fullName: 'First edit', version: 2 })
+})
+
+test('of two salary changes based on the same version, only the first is saved', async () => {
+  const id = await createEmployee(db, { ...ana, email: 'raises@example.com' }, hired)
+  const april = { ...hired, effectiveDate: '2026-04-01', reason: 'Annual review' }
+  const may = { ...hired, effectiveDate: '2026-05-01', reason: 'Promotion' }
+
+  expect(await addSalaryRecord(db, id, 1, april)).toBe(true)
+  expect(await addSalaryRecord(db, id, 1, may)).toBe(false)
+
+  expect(await findEmployee(db, id, '2026-03-15')).toMatchObject({ version: 2, salaryHistory: [april, hired] })
+})
+
+test('a refused salary record leaves the version as it was', async () => {
+  const id = await createEmployee(db, { ...ana, email: 'same-date@example.com' }, hired)
+
+  await expect(addSalaryRecord(db, id, 1, hired)).rejects.toThrow()
+
+  expect(await findEmployee(db, id, '2026-03-15')).toMatchObject({ version: 1, salaryHistory: [hired] })
 })
