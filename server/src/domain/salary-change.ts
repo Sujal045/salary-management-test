@@ -8,13 +8,19 @@ export type SalaryChange = {
 /** One message for each field that has a problem. Empty when the change is allowed. */
 export type SalaryChangeErrors = Partial<Record<'amount' | 'effectiveDate' | 'reason', string>>
 
-export function checkSalaryChange(change: SalaryChange, latestDate: string): SalaryChangeErrors {
+/** @param existingDates effective dates of all the employee's salary records, planned ones included */
+export function checkSalaryChange(
+  change: SalaryChange,
+  existingDates: string[],
+  today: string,
+): SalaryChangeErrors {
   const errors: SalaryChangeErrors = {}
+  const currentDate = existingDates.filter((date) => date <= today).sort().at(-1)
 
   if (change.amountMinor <= 0) errors.amount = 'Enter an amount greater than zero'
 
-  if (change.effectiveDate < latestDate) {
-    errors.effectiveDate = `Choose ${latestDate} or later, because the latest salary starts on that date`
+  if (currentDate && change.effectiveDate <= currentDate) {
+    errors.effectiveDate = `Choose a date after ${currentDate}, when the current salary started`
   }
 
   if (change.reason.trim() === '') errors.reason = 'Enter a reason for the change'
