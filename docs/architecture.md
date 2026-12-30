@@ -26,8 +26,8 @@ flowchart LR
 | Layer | Does | Must not do |
 | --- | --- | --- |
 | Route | Read the request, check its shape with Zod, choose the HTTP status | Contain business rules or SQL |
-| Service | Apply the rules, set the transaction boundary | Know about Express |
-| Repository | Run SQL and return plain objects | Decide what is allowed |
+| Service | Apply the rules, decide what to load and save | Know about Express |
+| Repository | Run SQL and return plain objects. Each save is one transaction | Decide what is allowed |
 | Domain functions | Money, currency conversion, salary change rules | Touch the database, the clock or the network |
 
 `server` holds the API, the schema and the seed script. `web` holds the React app, and imports
@@ -108,22 +108,21 @@ sequenceDiagram
   HR->>R: POST salary change for employee 42
   R->>R: Check the shape of the input
   R->>S: changeSalary(input)
-  S->>D: Begin, raise version if it matches
-  alt No row matched
-    S-->>R: Not found, or changed since opened
-    R-->>HR: 404 or 409
-  else Version matched
-    S->>D: Read the dates of the employee's salary records
-    S->>S: Check the amount, date and reason
-    S->>D: Insert the new record and commit
+  S->>D: Load the employee and salary history
+  S->>S: Check the amount, date and reason
+  S->>D: Save, only if the version still matches
+  alt Saved
     S-->>R: The new record
     R-->>HR: 201 with the new record
+  else Changed since it was opened
+    S-->>R: Refused
+    R-->>HR: 409
   end
 ```
 
-The request carries the amount, date, reason and the version the HR Manager opened. If a rule
-fails after the version was raised, the transaction rolls back and nothing changes. Editing an
-employee uses the same version check.
+The request carries the amount, date, reason and the version the HR Manager opened. An unknown
+employee gets a 404, and a failed check a 400, before anything is saved. Saving raises the version
+and adds the record in one transaction. Editing an employee uses the same version check.
 
 A new salary must start after the one in effect today and at most 12 months ahead. A raise that is
 already planned for later does not block it. The response will include any later planned raise, and
