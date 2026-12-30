@@ -14,3 +14,10 @@ export function convertToUsd(amountMinor: number, currency: CurrencyWithRate): M
 
   return { amountMinor: Number(cents), currencyCode: 'USD' }
 }
+
+/** Adds the rounded figures, so the total always matches the country figures on screen. */
+export function totalInUsd(totals: { amountMinor: number; currency: CurrencyWithRate }[]): Money {
+  const cents = totals.map((total) => convertToUsd(total.amountMinor, total.currency).amountMinor)
+
+  return { amountMinor: cents.reduce((sum, amount) => sum + amount, 0), currencyCode: 'USD' }
+}
