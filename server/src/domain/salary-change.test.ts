@@ -17,3 +17,9 @@ test('refuses a change dated before the latest salary record', () => {
     effectiveDate: 'Choose 2026-01-01 or later, because the latest salary starts on that date',
   })
 })
+
+test.each([0, -1])('refuses an amount of %i', (amountMinor) => {
+  expect(checkSalaryChange({ ...change, amountMinor }, latestDate)).toEqual({
+    amount: 'Enter an amount greater than zero',
+  })
+})
