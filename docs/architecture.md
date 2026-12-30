@@ -1,0 +1,147 @@
+# Architecture
+
+This is the plan before any code is written. It is updated when the code teaches us something.
+The reasons behind the choices are in [trade-offs.md](trade-offs.md).
+
+## Overview
+
+One repository, one deployed service, one database.
+
+```mermaid
+flowchart LR
+  HR[HR Manager's browser]
+  subgraph Render[One Render service]
+    Static[Built React app]
+    Routes[Routes: HTTP and input checks]
+    Services[Services: business rules]
+    Repos[Repositories: SQL]
+    Routes --> Services --> Repos
+  end
+  DB[(PostgreSQL on Neon)]
+  HR -->|loads the page| Static
+  HR -->|/api| Routes
+  Repos --> DB
+```
+
+| Layer | Does | Must not do |
+| --- | --- | --- |
+| Route | Read the request, check its shape with Zod, choose the HTTP status | Contain business rules or SQL |
+| Service | Apply the rules, set the transaction boundary | Know about Express |
+| Repository | Run SQL and return plain objects | Decide what is allowed |
+| Domain functions | Money, currency conversion, salary change rules | Touch the database, the clock or the network |
+
+`server` holds the API, the schema and the seed script. `web` holds the React app, and imports
+the API's TypeScript types from `server` as types only, so the two cannot drift apart.
+
+## Data model
+
+```mermaid
+erDiagram
+  currencies ||--o{ countries : "used by"
+  countries ||--o{ employees : "employs"
+  departments ||--o{ employees : "groups"
+  job_titles ||--o{ employees : "describes"
+  employees ||--|{ salary_records : "is paid"
+  currencies ||--o{ salary_records : "is in"
+
+  currencies {
+    text code PK "USD, JPY"
+    int minor_digits "2 for USD, 0 for JPY"
+    bigint usd_micros_per_unit "fixed rate, as an integer"
+    date rate_as_of
+  }
+  countries {
+    text code PK
+    text name
+    text currency_code FK
+  }
+  departments {
+    int id PK
+    text name UK
+  }
+  job_titles {
+    int id PK
+    text name UK
+  }
+  employees {
+    int id PK
+    text full_name
+    text email UK
+    text country_code FK "fixed after creation"
+    int department_id FK
+    int job_title_id FK
+    int version "goes up on every change"
+  }
+  salary_records {
+    int id PK
+    int employee_id FK
+    bigint amount_minor "greater than 0"
+    text currency_code FK
+    date effective_date
+    text reason
+    timestamp created_at
+  }
+```
+
+- **Current salary** is not stored. It is the record with the latest `effective_date` on or
+  before today. If two records share a date, the one entered last (highest `id`) wins, which is
+  how a typing mistake is corrected.
+- **Salary records are only ever added.** The application has no update or delete for them.
+- **Every employee starts with one salary record**, created in the same transaction.
+- **Index:** `salary_records (employee_id, effective_date desc, id desc)` serves the current
+  salary lookup. Any other index must be justified by a measurement in `performance.md`.
+
+## How a salary change flows
+
+```mermaid
+sequenceDiagram
+  actor HR as HR Manager
+  participant R as Route
+  participant S as Service
+  participant D as Database
+  HR->>R: POST salary change for employee 42
+  R->>R: Check the shape of the input
+  R->>S: changeSalary(input)
+  S->>D: Begin, raise version if it matches
+  alt No row matched
+    S-->>R: Not found, or changed since opened
+    R-->>HR: 404 or 409
+  else Version matched
+    S->>D: Read the latest salary record
+    S->>S: Date must not be before that record
+    S->>D: Insert the new record and commit
+    S-->>R: The new record
+    R-->>HR: 201 with the new record
+  end
+```
+
+The request carries the amount, date, reason and the version the HR Manager opened. If a rule
+fails after the version was raised, the transaction rolls back and nothing changes. Editing an
+employee uses the same version check.
+
+## How an insight is calculated
+
+1. SQL finds each employee's current salary for the given date and groups it by country. It
+   returns a few rows in local currency, not 10,000.
+2. A domain function converts each country total to USD, rounds it once, and adds them up. The
+   organization total therefore always equals the sum of the country figures on screen.
+
+The median and average can fall between two minor units. They are rounded to a whole minor unit
+in SQL, so only integers leave the database.
+
+## Rules that apply everywhere
+
+- **Today's date** is one UTC date. It is read in one place at the edge of the server and passed
+  down as an argument, so tests choose the date.
+- **Errors** share one shape: `{ error: { code, message, fields? } }`. `fields` lets the form
+  show a message beside each input. Statuses: 400 invalid input, 404 not found, 409 conflict.
+- **Secrets** come from environment variables only. `.env.example` lists the names, not values.
+
+## Tests
+
+| Level | Covers | Runs on |
+| --- | --- | --- |
+| Domain | Money, conversion, salary change rules | Plain functions |
+| API and SQL | Filters, current salary, insights, errors | Supertest with PGlite, using the real migrations |
+| Web | Forms, tables, and loading, empty and error states | React Testing Library |
+| One journey | Find an employee, change the salary, see the history | Playwright, separate from the fast suite |
