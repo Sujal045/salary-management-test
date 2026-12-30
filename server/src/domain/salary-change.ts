@@ -11,6 +11,8 @@ export type SalaryChangeErrors = Partial<Record<'amount' | 'effectiveDate' | 're
 export function checkSalaryChange(change: SalaryChange, latestDate: string): SalaryChangeErrors {
   const errors: SalaryChangeErrors = {}
 
+  if (change.amountMinor <= 0) errors.amount = 'Enter an amount greater than zero'
+
   if (change.effectiveDate < latestDate) {
     errors.effectiveDate = `Choose ${latestDate} or later, because the latest salary starts on that date`
   }
