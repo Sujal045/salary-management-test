@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import type { Database } from '../db/database.ts'
 import { listEmployees } from '../db/employee-list.ts'
-import { addEmployee, editEmployee, openEmployee } from '../services/employees.ts'
+import { addEmployee, changeSalary, editEmployee, openEmployee } from '../services/employees.ts'
 
 /** The largest number that fits in the database's id columns. */
 const maxId = 2_147_483_647
@@ -29,6 +29,8 @@ const listQuery = z
     message: 'Choose a country to sort by salary, because currencies differ',
   })
 
+const openedVersion = chosenId('Send the version that was opened')
+
 const employeeDetails = z.object({
   fullName: requiredText('Enter the full name'),
   email: z.string('Enter a valid email address').trim().pipe(z.email('Enter a valid email address')),
@@ -36,8 +38,7 @@ const employeeDetails = z.object({
   jobTitleId: chosenId('Choose a job title'),
 })
 
-const newEmployee = employeeDetails.extend({
-  countryCode: requiredText('Choose a country'),
+const salaryStart = z.object({
   /** Text such as "85000.50", because a JavaScript number could lose digits. */
   amount: requiredText('Enter the salary'),
   effectiveDate: z
@@ -45,8 +46,15 @@ const newEmployee = employeeDetails.extend({
     .refine((date) => date >= '1900-01-01', 'Enter a date from 1900 onwards'),
 })
 
+const newEmployee = employeeDetails.extend({ countryCode: requiredText('Choose a country'), ...salaryStart.shape })
+
 /** There is no country here, so one that is sent anyway is dropped. */
-const employeeEdit = employeeDetails.extend({ version: chosenId('Send the version that was opened') })
+const employeeEdit = employeeDetails.extend({ version: openedVersion })
+
+const salaryChange = salaryStart.extend({
+  version: openedVersion,
+  reason: requiredText('Enter a reason for the change'),
+})
 
 export function employeeRoutes(db: Database, today: () => string) {
   const routes = Router()
@@ -76,6 +84,13 @@ export function employeeRoutes(db: Database, today: () => string) {
     const { version, ...changes } = employeeEdit.parse(request.body ?? {})
 
     response.json(await editEmployee(db, id, version, changes, today()))
+  })
+
+  routes.post('/:id/salary-changes', async (request, response) => {
+    const { id } = address.parse(request.params)
+    const { version, ...salary } = salaryChange.parse(request.body ?? {})
+
+    response.status(201).json(await changeSalary(db, id, version, salary, today()))
   })
 
   return routes

@@ -115,8 +115,8 @@ sequenceDiagram
   S->>S: Check the amount, date and reason
   S->>D: Save, only if the version still matches
   alt Saved
-    S-->>R: The new record
-    R-->>HR: 201 with the new record
+    S-->>R: The employee, and any raises planned for later
+    R-->>HR: 201 with both
   else Changed since it was opened
     S-->>R: Refused
     R-->>HR: 409
@@ -128,9 +128,9 @@ employee gets a 404, and a failed check a 400, before anything is saved. Saving 
 and adds the record in one transaction. Editing an employee uses the same version check.
 
 A new salary must start after the one in effect today and at most 12 months ahead. For someone who
-has not started yet, it must start after their first salary. A raise that is
-already planned for later does not block it. The response will include any later planned raise, and
-the page will warn HR about it before saving and mark planned raises in the history.
+has not started yet, it must start after their first salary. Raises already planned for later do not
+block it. The response lists them, and the page will warn HR about them before saving and mark
+planned raises in the history.
 
 The first salary of a new employee can start on any date from 1900 up to 12 months ahead, and its
 reason is always "Hired". A repeated email is caught by the database when saving, not looked up

@@ -1,6 +1,7 @@
 import { DrizzleQueryError } from 'drizzle-orm'
 import type { Database } from '../db/database.ts'
 import {
+  addSalaryRecord,
   createEmployee,
   type EmployeeChanges,
   findCurrency,
@@ -11,6 +12,9 @@ import {
 import { type Currency, parseMoney } from '../domain/money.ts'
 import { checkSalaryChange } from '../domain/salary-change.ts'
 import { Conflict, InvalidInput, NotFound } from './errors.ts'
+
+/** A salary as the user typed it. */
+type SalaryInput = { amount: string; effectiveDate: string; reason: string }
 
 /** One employee with the salary in effect today and the full history. */
 export async function openEmployee(db: Database, id: number, today: string) {
@@ -24,19 +28,13 @@ export async function openEmployee(db: Database, id: number, today: string) {
 export async function addEmployee(
   db: Database,
   employee: NewEmployee,
-  firstSalary: { amount: string; effectiveDate: string },
+  firstSalary: Omit<SalaryInput, 'reason'>,
   today: string,
 ) {
   const currency = await findCurrency(db, employee.countryCode)
   if (!currency) throw new InvalidInput({ countryCode: 'Choose a country' })
 
-  const salary = {
-    ...readAmount(firstSalary.amount, currency),
-    effectiveDate: firstSalary.effectiveDate,
-    reason: 'Hired',
-  }
-  const errors = checkSalaryChange(salary, [], today)
-  if (Object.keys(errors).length > 0) throw new InvalidInput(errors)
+  const salary = readSalary({ ...firstSalary, reason: 'Hired' }, currency, [], today)
 
   return explainRefusal(createEmployee(db, employee, salary))
 }
@@ -51,11 +49,45 @@ export async function editEmployee(
 ) {
   const saved = await explainRefusal(updateEmployee(db, id, version, changes))
   const employee = await openEmployee(db, id, today)
-  if (!saved) {
-    throw new Conflict('This employee was changed after you opened it. Reload to see the latest details, then try again.')
-  }
+  if (!saved) throw changedSinceOpened()
 
   return employee
+}
+
+/** @param version the version the user had open, so that every change is based on the latest history */
+export async function changeSalary(db: Database, id: number, version: number, input: SalaryInput, today: string) {
+  const employee = await openEmployee(db, id, today)
+  // Checked before the rules, because their messages would be about a history the user has not seen
+  if (employee.version !== version) throw changedSinceOpened()
+
+  const currency = (await findCurrency(db, employee.countryCode))!
+  const existingDates = employee.salaryHistory.map((salary) => salary.effectiveDate)
+  const salary = readSalary(input, currency, existingDates, today)
+
+  // Checks the version again, in case someone else saved in the meantime
+  const saved = await addSalaryRecord(db, id, version, salary)
+  if (!saved) throw changedSinceOpened()
+
+  return {
+    employee: await openEmployee(db, id, today),
+    /** Raises that were already planned and will replace this salary, so the page can warn HR. */
+    laterSalaries: employee.salaryHistory.filter((existing) => existing.effectiveDate > salary.effectiveDate),
+  }
+}
+
+function changedSinceOpened() {
+  return new Conflict(
+    'This employee was changed after you opened it. Reload to see the latest details, then try again.',
+  )
+}
+
+/** Turns the typed salary into one that can be saved, or refuses it with a message for each wrong field. */
+function readSalary(input: SalaryInput, currency: Currency, existingDates: string[], today: string) {
+  const salary = { ...input, ...readAmount(input.amount, currency) }
+  const errors = checkSalaryChange(salary, existingDates, today)
+  if (Object.keys(errors).length > 0) throw new InvalidInput(errors)
+
+  return salary
 }
 
 function readAmount(text: string, currency: Currency) {
