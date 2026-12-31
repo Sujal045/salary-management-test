@@ -1,14 +1,14 @@
-import { join } from 'node:path'
+import { openAsBlob } from 'node:fs'
+import { PGlite } from '@electric-sql/pglite'
 import { drizzle } from 'drizzle-orm/pglite'
-import { migrate } from 'drizzle-orm/pglite/migrator'
+import { inject } from 'vitest'
 import { countries, currencies, departments, jobTitles } from './schema.ts'
 
-/** A new PostgreSQL inside the test process, built with the real migrations. All tables are empty. */
+/** A new PostgreSQL inside the test process, built with the real migrations in test-setup.ts. All tables are empty. */
 export async function createEmptyTestDatabase() {
-  const db = drizzle()
-  await migrate(db, { migrationsFolder: join(import.meta.dirname, '../../migrations') })
+  const copy = await openAsBlob(inject('emptyDatabaseFile'))
 
-  return db
+  return drizzle({ client: new PGlite({ loadDataDir: copy }) })
 }
 
 /** The same, with one country (US), one department (id 1) and one job title (id 1), but no employees. */
