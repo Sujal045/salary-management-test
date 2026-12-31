@@ -1,4 +1,4 @@
-import { count, eq, type SQLWrapper, sql } from 'drizzle-orm'
+import { and, count, desc, eq, gte, type SQLWrapper, sql } from 'drizzle-orm'
 import type { Database } from './database.ts'
 import { salariesOn } from './employees.ts'
 import { countries, currencies, employees, jobTitles } from './schema.ts'
@@ -40,6 +40,49 @@ export async function payPerJobTitle(db: Database, countryCode: string, today: s
     .where(eq(employees.countryCode, countryCode))
     .groupBy(jobTitles.id, current.currencyCode)
     .orderBy(jobTitles.name)
+}
+
+/** How far from the median is worth a look, as a share of the median. A starting guess: see docs/trade-offs.md. */
+const outlierShare = 0.4
+/** In a smaller group, the median says too little about what is normal. */
+const smallestGroup = 5
+
+/** People paid far above or below the median of their job title and country, furthest first. */
+export async function findOutliers(db: Database, today: string) {
+  const current = salariesOn(db, today)
+  const groups = db
+    .select({
+      countryCode: employees.countryCode,
+      jobTitleId: employees.jobTitleId,
+      headcount: count().as('headcount'),
+      median: medianOf(current.amountMinor).as('median'),
+    })
+    .from(current)
+    .innerJoin(employees, eq(employees.id, current.employeeId))
+    .groupBy(employees.countryCode, employees.jobTitleId)
+    .having(gte(count(), smallestGroup))
+    .as('pay_groups')
+  const difference = sql`${current.amountMinor} - ${groups.median}`
+
+  return db
+    .select({
+      id: employees.id,
+      fullName: employees.fullName,
+      country: countries.name,
+      jobTitle: jobTitles.name,
+      currencyCode: current.currencyCode,
+      salaryMinor: current.amountMinor,
+      medianMinor: sql`round(${groups.median})`.mapWith(Number),
+      headcount: groups.headcount,
+      percentFromMedian: sql`round(100 * (${difference}) / ${groups.median}, 1)`.mapWith(Number),
+    })
+    .from(current)
+    .innerJoin(employees, eq(employees.id, current.employeeId))
+    .innerJoin(countries, eq(countries.code, employees.countryCode))
+    .innerJoin(jobTitles, eq(jobTitles.id, employees.jobTitleId))
+    .innerJoin(groups, and(eq(groups.countryCode, employees.countryCode), eq(groups.jobTitleId, employees.jobTitleId)))
+    .where(sql`abs(${difference}) > ${outlierShare} * ${groups.median}`)
+    .orderBy(desc(sql`abs(${difference}) / ${groups.median}`), employees.id)
 }
 
 /** The median and average can fall between two minor units, so they are rounded, half up. */

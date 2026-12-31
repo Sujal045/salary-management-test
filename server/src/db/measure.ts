@@ -1,6 +1,7 @@
 import { connectToDatabase } from './connect.ts'
 import { type EmployeeQuery, listEmployees } from './employee-list.ts'
 import { findEmployee } from './employees.ts'
+import { findOutliers, payPerCountry, payPerJobTitle } from './insights.ts'
 
 // Times the real queries against the database in DATABASE_URL. It only reads. Results are in docs/performance.md.
 const today = '2026-12-31'
@@ -33,6 +34,9 @@ try {
   await measure('Empty query, one trip', () => db.execute('select 1'))
   for (const [name, query] of Object.entries(lists)) await measure(name, () => listEmployees(db, query, today))
   await measure('One employee with history', () => findEmployee(db, 5_000, today))
+  await measure('Pay by country', () => payPerCountry(db, today))
+  await measure('Pay by job title in one country', () => payPerJobTitle(db, 'IN', today))
+  await measure('People far from the median', () => findOutliers(db, today))
 } finally {
   await close()
 }
