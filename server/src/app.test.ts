@@ -59,3 +59,10 @@ test('an unexpected failure is logged, and its details are not sent to the brows
   expect(log).toHaveBeenCalledWith(new Error('password=secret'))
   log.mockRestore()
 })
+
+test('an address inside the app gets the page, so a refresh works there too', async () => {
+  const response = await request(app).get('/employees/42')
+
+  expect(response.status).toBe(200)
+  expect(response.text).toContain('Built page')
+})

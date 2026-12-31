@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import express from 'express'
 import { listChoices } from './db/choices.ts'
 import type { Database } from './db/database.ts'
@@ -29,6 +30,10 @@ export function createApp({ db, today, webRoot }: Options) {
   app.use('/api/insights', insightRoutes(db, today))
   app.use('/api', answerNotFound)
   app.use(express.static(webRoot))
+  // The page itself decides what to show at addresses such as /employees/42
+  app.get('/{*address}', (_request, response) => {
+    response.sendFile(join(webRoot, 'index.html'))
+  })
   app.use(handleErrors)
 
   return app
