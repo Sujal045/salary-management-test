@@ -7,7 +7,8 @@
     "start": "node src/main.ts",
     "test": "vitest run",
     "typecheck": "tsc",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "seed": "node --env-file-if-exists=.env src/seed/main.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

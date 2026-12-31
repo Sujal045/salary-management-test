@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from 'vitest'
+import { beforeAll, expect, test } from 'vitest'
 import { listEmployees } from '../db/employee-list.ts'
 import { findEmployee } from '../db/employees.ts'
 import { employees } from '../db/schema.ts'
@@ -8,13 +8,12 @@ import { seedDatabase } from './seed.ts'
 
 const options = { count: 200, seed: 1, today: '2026-12-31' }
 let db: Awaited<ReturnType<typeof createEmptyTestDatabase>>
-beforeEach(async () => {
+beforeAll(async () => {
   db = await createEmptyTestDatabase()
+  await seedDatabase(db, options)
 })
 
 test('stores every generated employee with the whole salary history', async () => {
-  await seedDatabase(db, options)
-
   const generated = generateEmployees(options)
   const { employees: stored, total } = await listEmployees(db, { page: 1, pageSize: 200 }, options.today)
   expect(total).toBe(200)
@@ -30,13 +29,10 @@ test('stores every generated employee with the whole salary history', async () =
 })
 
 test('refuses to touch a database that already has employees', async () => {
-  await seedDatabase(db, options)
-
   await expect(seedDatabase(db, { ...options, seed: 2 })).rejects.toThrow('already has employees')
 })
 
 test('replaces everything when asked to, so the demo data can be restored', async () => {
-  await seedDatabase(db, options)
   await db.update(employees).set({ fullName: 'Changed by a visitor' })
 
   await seedDatabase(db, { ...options, replace: true })
