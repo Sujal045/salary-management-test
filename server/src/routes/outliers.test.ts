@@ -41,6 +41,8 @@ test('lists people paid more than 40% from the median of their job title and cou
   const group = { country: 'United States', jobTitle: 'Engineer', currencyCode: 'USD', medianMinor: 10_000, headcount: 7 }
   expect(response.status).toBe(200)
   expect(response.body).toEqual({
+    percentLimit: 40,
+    smallestGroup: 5,
     employees: [
       { ...group, id: 1, fullName: 'US 1 2026-01-01 0', salaryMinor: 5_800, percentFromMedian: -42 },
       { ...group, id: 7, fullName: 'US 1 2026-01-01 6', salaryMinor: 14_100, percentFromMedian: 41 },

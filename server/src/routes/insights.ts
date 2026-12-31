@@ -20,7 +20,7 @@ export function insightRoutes(db: Database, today: () => string) {
   })
 
   routes.get('/outliers', async (_request, response) => {
-    response.json({ employees: await findOutliers(db, today()) })
+    response.json(await findOutliers(db, today()))
   })
 
   return routes

@@ -42,12 +42,12 @@ export async function payPerJobTitle(db: Database, countryCode: string, today: s
     .orderBy(jobTitles.name)
 }
 
-/** How far from the median is worth a look, as a share of the median. A starting guess: see docs/trade-offs.md. */
-const outlierShare = 0.4
+/** How far from the median is worth a look. A starting guess: see docs/trade-offs.md. */
+const percentLimit = 40
 /** In a smaller group, the median says too little about what is normal. */
 const smallestGroup = 5
 
-/** People paid far above or below the median of their job title and country, furthest first. */
+/** People paid far above or below the median of their job title and country, furthest first, with the limits used. */
 export async function findOutliers(db: Database, today: string) {
   const current = salariesOn(db, today)
   const groups = db
@@ -64,7 +64,7 @@ export async function findOutliers(db: Database, today: string) {
     .as('pay_groups')
   const difference = sql`${current.amountMinor} - ${groups.median}`
 
-  return db
+  const outliers = await db
     .select({
       id: employees.id,
       fullName: employees.fullName,
@@ -81,8 +81,10 @@ export async function findOutliers(db: Database, today: string) {
     .innerJoin(countries, eq(countries.code, employees.countryCode))
     .innerJoin(jobTitles, eq(jobTitles.id, employees.jobTitleId))
     .innerJoin(groups, and(eq(groups.countryCode, employees.countryCode), eq(groups.jobTitleId, employees.jobTitleId)))
-    .where(sql`abs(${difference}) > ${outlierShare} * ${groups.median}`)
+    .where(sql`100 * abs(${difference}) > ${percentLimit} * ${groups.median}`)
     .orderBy(desc(sql`abs(${difference}) / ${groups.median}`), employees.id)
+
+  return { percentLimit, smallestGroup, employees: outliers }
 }
 
 /** The median and average can fall between two minor units, so they are rounded, half up. */
