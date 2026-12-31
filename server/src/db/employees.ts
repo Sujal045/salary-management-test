@@ -49,7 +49,7 @@ export async function findEmployee(db: Database, id: number, today: string) {
     .from(salaryRecords)
     .where(eq(salaryRecords.employeeId, id))
     .orderBy(desc(salaryRecords.effectiveDate))
-  const currentSalary = salaryHistory.find((salary) => salary.effectiveDate === currentDate)
+  const currentSalary = salaryHistory.find((salary) => salary.effectiveDate === currentDate) ?? null
 
   return { ...employee, currentSalary, salaryHistory }
 }

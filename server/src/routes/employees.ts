@@ -2,11 +2,15 @@ import { Router } from 'express'
 import { z } from 'zod'
 import type { Database } from '../db/database.ts'
 import { listEmployees } from '../db/employee-list.ts'
+import { findEmployee } from '../db/employees.ts'
+import { NotFound } from '../services/errors.ts'
 
 /** The largest number that fits in the database's id columns. */
 const maxId = 2_147_483_647
 
 const fromOne = wholeNumber(maxId, 'Use a whole number from 1')
+
+const address = z.object({ id: fromOne })
 
 const listQuery = z
   .object({
@@ -34,6 +38,14 @@ export function employeeRoutes(db: Database, today: () => string) {
     const query = { ...rest, countryCode: country, sort: { by: sort, direction } }
 
     response.json(await listEmployees(db, query, today()))
+  })
+
+  routes.get('/:id', async (request, response) => {
+    const { id } = address.parse(request.params)
+    const employee = await findEmployee(db, id, today())
+    if (!employee) throw new NotFound('This employee does not exist')
+
+    response.json(employee)
   })
 
   return routes

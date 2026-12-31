@@ -67,3 +67,44 @@ test.each([
   expect(response.status).toBe(400)
   expect(response.body).toEqual({ error: { code: 'invalid_input', message: 'Some values are not valid', fields } })
 })
+
+test('opens one employee with the current salary and the history', async () => {
+  const response = await request(app).get('/api/employees/1')
+
+  const hired = { amountMinor: 9_000_000, currencyCode: 'USD', effectiveDate: '2026-01-01', reason: 'Hired' }
+  expect(response.status).toBe(200)
+  expect(response.body).toEqual({
+    id: 1,
+    version: 1,
+    fullName: 'Ana Silva',
+    email: 'ana@example.com',
+    countryCode: 'US',
+    departmentId: 1,
+    jobTitleId: 1,
+    currentSalary: hired,
+    salaryHistory: [hired],
+  })
+})
+
+test('someone who has not started yet opens without a current salary', async () => {
+  const response = await request(app).get('/api/employees/2')
+
+  expect(response.body).toMatchObject({ currentSalary: null, salaryHistory: [{ effectiveDate: '2026-04-01' }] })
+})
+
+test('an unknown employee is not found', async () => {
+  const response = await request(app).get('/api/employees/999')
+
+  expect(response.status).toBe(404)
+  expect(response.body).toEqual({ error: { code: 'not_found', message: 'This employee does not exist' } })
+})
+
+test('lists the choices for the filters and the employee form', async () => {
+  const response = await request(app).get('/api/choices')
+
+  expect(response.body).toEqual({
+    countries: [{ code: 'US', name: 'United States', currencyCode: 'USD', minorDigits: 2 }],
+    departments: [{ id: 1, name: 'Engineering' }],
+    jobTitles: [{ id: 1, name: 'Engineer' }],
+  })
+})

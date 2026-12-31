@@ -44,7 +44,7 @@ test('a planned raise is in the history, and becomes the current salary on its d
 test('someone who has not started yet has no current salary', async () => {
   const id = await createEmployee(db, { ...ana, email: 'future@example.com' }, hired)
 
-  expect(await findEmployee(db, id, '2025-12-31')).toMatchObject({ currentSalary: undefined, salaryHistory: [hired] })
+  expect(await findEmployee(db, id, '2025-12-31')).toMatchObject({ currentSalary: null, salaryHistory: [hired] })
 })
 
 test('an unknown employee is not found', async () => {

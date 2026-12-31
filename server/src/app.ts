@@ -1,4 +1,5 @@
 import express from 'express'
+import { listChoices } from './db/choices.ts'
 import type { Database } from './db/database.ts'
 import { employeeRoutes } from './routes/employees.ts'
 import { answerNotFound, handleErrors } from './routes/errors.ts'
@@ -16,6 +17,10 @@ export function createApp({ db, today, webRoot }: Options) {
 
   app.get('/api/health', (_request, response) => {
     response.json({ status: 'ok' })
+  })
+
+  app.get('/api/choices', async (_request, response) => {
+    response.json(await listChoices(db))
   })
 
   app.use('/api/employees', employeeRoutes(db, today))
