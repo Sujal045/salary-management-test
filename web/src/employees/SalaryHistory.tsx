@@ -18,17 +18,15 @@ export function SalaryHistory({ salaries, planned, current }: Props) {
       <TableHeader>
         <TableRow>
           <TableHead>From</TableHead>
+          <TableHead>Status</TableHead>
           <TableHead className="text-right">Yearly salary</TableHead>
           <TableHead>Reason</TableHead>
-          <TableHead>Status</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {salaries.map((salary) => (
           <TableRow key={salary.effectiveDate}>
             <TableCell className="tabular-nums">{salary.effectiveDate}</TableCell>
-            <TableCell className="text-right tabular-nums">{formatMoney(salary)}</TableCell>
-            <TableCell className="whitespace-normal">{salary.reason}</TableCell>
             <TableCell>
               {plannedDates.includes(salary.effectiveDate) && (
                 <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">Planned</span>
@@ -37,6 +35,8 @@ export function SalaryHistory({ salaries, planned, current }: Props) {
                 <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">Current</span>
               )}
             </TableCell>
+            <TableCell className="text-right tabular-nums">{formatMoney(salary)}</TableCell>
+            <TableCell className="whitespace-normal">{salary.reason}</TableCell>
           </TableRow>
         ))}
       </TableBody>

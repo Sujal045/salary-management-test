@@ -58,16 +58,16 @@ test('shows the history, newest first, with the planned and current salary marke
   openEmployee(ana)
 
   expect(await historyRows()).toEqual([
-    ['2026-06-01', 'USD 95,000', 'Promotion', 'Planned'],
-    ['2026-01-01', 'USD 90,000', 'Annual review', 'Current'],
-    ['2025-01-01', 'USD 85,000', 'Hired', ''],
+    ['2026-06-01', 'Planned', 'USD 95,000', 'Promotion'],
+    ['2026-01-01', 'Current', 'USD 90,000', 'Annual review'],
+    ['2025-01-01', '', 'USD 85,000', 'Hired'],
   ])
 })
 
 test('someone who has not started yet has only planned salaries', async () => {
   openEmployee({ ...ana, currentSalary: null, salaryHistory: [planned] })
 
-  expect(await historyRows()).toEqual([['2026-06-01', 'USD 95,000', 'Promotion', 'Planned']])
+  expect(await historyRows()).toEqual([['2026-06-01', 'Planned', 'USD 95,000', 'Promotion']])
   expect(screen.getByText('Not started yet')).toBeTruthy()
 })
 
@@ -84,7 +84,7 @@ test('saves a salary change, shows it in the history, and empties the form', asy
       body: { version: 1, amount: '92000.50', effectiveDate: '2026-03-01', reason: 'New role' },
     },
   ])
-  expect((await historyRows())[1]).toEqual(['2026-03-01', 'USD 92,000.50', 'New role', 'Current'])
+  expect((await historyRows())[1]).toEqual(['2026-03-01', 'Current', 'USD 92,000.50', 'New role'])
   expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Reason' }).value).toBe('')
 })
 
