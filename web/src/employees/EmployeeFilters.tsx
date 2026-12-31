@@ -2,11 +2,16 @@ import { type SubmitEvent, useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { NotLoaded } from '../NotLoaded.tsx'
 import { useChoices } from './useChoices.ts'
 
 /** The names used in the address, which are also the names the API uses. */
 export const filterNames = ['search', 'country', 'departmentId', 'jobTitleId'] as const
 export type FilterName = (typeof filterNames)[number]
+
+export function hasFilters(params: URLSearchParams) {
+  return filterNames.some((name) => params.get(name))
+}
 
 type Props = {
   params: URLSearchParams
@@ -31,11 +36,12 @@ export function EmployeeFilters({ params, onFilter, onClear }: Props) {
       <Filter label="Country" all="All countries" options={countries} {...filterProps('country')} />
       <Filter label="Department" all="All departments" options={departments} {...filterProps('departmentId')} />
       <Filter label="Job title" all="All job titles" options={jobTitles} {...filterProps('jobTitleId')} />
-      {filterNames.some((name) => params.get(name)) && (
+      {hasFilters(params) && (
         <Button variant="ghost" onClick={onClear}>
           Clear filters
         </Button>
       )}
+      {choices.isError && <NotLoaded what="filters" queries={[choices]} />}
     </div>
   )
 }

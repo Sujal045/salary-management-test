@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { addEmployee } from '../api.ts'
+import { NotLoaded } from '../NotLoaded.tsx'
 import { EmployeeForm } from './EmployeeForm.tsx'
 import { useChoices } from './useChoices.ts'
 
@@ -22,8 +23,7 @@ export function NewEmployeePage() {
     onSuccess: (added) => navigate(`/employees/${added.id}`, { replace: true }),
   })
 
-  if (choices.isError) return <p role="alert">The form could not be loaded. Refresh the page to try again.</p>
-  if (!choices.data) return <p role="status">Loading the form…</p>
+  if (!choices.data) return <NotLoaded what="form" queries={[choices]} />
 
   return (
     <>

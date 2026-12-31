@@ -2,7 +2,7 @@ import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { CountryPay, JobTitlePay, Outliers } from '../api.ts'
-import { type ApiRequest, openApp } from '../test-app.tsx'
+import { type ApiRequest, failOnce, openApp } from '../test-app.tsx'
 
 afterEach(() => {
   cleanup()
@@ -123,4 +123,33 @@ test('when one part cannot be loaded, the others still show', async () => {
   expect((await screen.findByRole('alert')).textContent).toContain('could not be loaded')
   expect(await screen.findByRole('table', { name: 'Pay by job title' })).toBeTruthy()
   expect(await screen.findByRole('table', { name: 'Far from the median' })).toBeTruthy()
+})
+
+test('can try again for one part that failed to load', async () => {
+  const answerCountries = failOnce(() => Response.json(countryPay))
+  openApp('/insights', (request) => (request.path === '/api/insights/countries' ? answerCountries() : insights(request)))
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+
+  expect(await screen.findByRole('table', { name: 'Pay by country' })).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('an unknown country in the address shows the first country instead', async () => {
+  openApp('/insights?country=XX', insights)
+
+  expect((await rowsOf('Pay by job title'))[1]?.slice(0, 3)).toEqual(['Engineer', '120', 'JPY 5,200,000'])
+  expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Country' }).value).toBe('JP')
+})
+
+test('says so when nobody has a salary yet', async () => {
+  openApp('/insights', ({ path }) => {
+    if (path === '/api/insights/countries') return Response.json({ headcount: 0, totalUsdMinor: 0, ratesAsOf: null, countries: [] })
+    if (path === '/api/insights/job-titles') return Response.json({ jobTitles: [] })
+    return Response.json({ ...outliers, employees: [] })
+  })
+
+  expect(await screen.findByText('Nobody has a salary yet.')).toBeTruthy()
+  expect(await screen.findByText('Nobody has a salary in this country yet.')).toBeTruthy()
+  expect(screen.queryByText(/exchange rates/)).toBeNull()
 })

@@ -3,7 +3,7 @@ import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { Employee } from '../api.ts'
-import { openApp } from '../test-app.tsx'
+import { choices, failOnce, openApp } from '../test-app.tsx'
 
 afterEach(() => {
   cleanup()
@@ -145,4 +145,21 @@ test('an unknown employee gets a clear message', async () => {
   openApp('/employees/999', () => Response.json({ error }, { status: 404 }))
 
   expect((await screen.findByRole('alert')).textContent).toBe('This employee does not exist')
+})
+
+test('a damaged address says so', async () => {
+  const error = { code: 'invalid_input', message: 'Some values are not valid' }
+  openApp('/employees/abc', () => Response.json({ error }, { status: 400 }))
+
+  expect((await screen.findByRole('alert')).textContent).toBe('This address is not valid.')
+  expect(screen.getByRole('link', { name: 'Show all employees' })).toBeTruthy()
+})
+
+test('can try again when the employee and the choices failed to load', async () => {
+  openApp('/employees/42', failOnce(() => Response.json(ana)), failOnce(() => Response.json(choices)))
+  await screen.findByText('The employee could not be loaded.')
+
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+  expect(await screen.findByRole('heading', { name: 'Ana Silva' })).toBeTruthy()
 })

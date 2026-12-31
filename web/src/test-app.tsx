@@ -5,7 +5,7 @@ import { vi } from 'vitest'
 import type { Choices } from './api.ts'
 import { App } from './App.tsx'
 
-const choices: Choices = {
+export const choices: Choices = {
   countries: [
     { code: 'JP', name: 'Japan', currencyCode: 'JPY', minorDigits: 0 },
     { code: 'US', name: 'United States', currencyCode: 'USD', minorDigits: 2 },
@@ -22,11 +22,30 @@ const choices: Choices = {
 
 export type ApiRequest = { method: string; path: string; query: URLSearchParams; body: unknown }
 
-/** Opens the app at an address. The function plays the part of the API, except for the choices. */
-export function openApp(address: string, answer: (request: ApiRequest) => Response) {
+export function serverError() {
+  const error = { code: 'internal_error', message: 'Something went wrong. Please try again.' }
+  return Response.json({ error }, { status: 500 })
+}
+
+/** Fails once, and then gives the real answer. */
+export function failOnce(answer: () => Response) {
+  let failed = false
+  return () => {
+    if (failed) return answer()
+    failed = true
+    return serverError()
+  }
+}
+
+/** Opens the app at an address. The functions play the part of the API. */
+export function openApp(
+  address: string,
+  answer: (request: ApiRequest) => Response | Promise<Response>,
+  answerChoices = () => Response.json(choices),
+) {
   vi.stubGlobal('fetch', (url: string, options: { method?: string; body?: string } = {}) => {
     const { pathname, searchParams } = new URL(url, 'http://localhost')
-    if (pathname === '/api/choices') return Promise.resolve(Response.json(choices))
+    if (pathname === '/api/choices') return Promise.resolve(answerChoices())
 
     const body: unknown = options.body && JSON.parse(options.body)
     return Promise.resolve(answer({ method: options.method ?? 'GET', path: pathname, query: searchParams, body }))

@@ -1,7 +1,7 @@
 import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
-import { openApp } from '../test-app.tsx'
+import { choices, failOnce, openApp } from '../test-app.tsx'
 
 afterEach(() => {
   cleanup()
@@ -71,4 +71,13 @@ test('shows each error beside its field, and keeps what was typed', async () => 
   expect(screen.getByText(fields.effectiveDate)).toBeTruthy()
   expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Full name' }).value).toBe('Kenji Sato')
   expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Country' }).value).toBe('JP')
+})
+
+test('can try again when the form failed to load', async () => {
+  openApp('/employees/new', () => new Response(null, { status: 404 }), failOnce(() => Response.json(choices)))
+  await screen.findByText('The form could not be loaded.')
+
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+  expect(await screen.findByRole('textbox', { name: 'Full name' })).toBeTruthy()
 })

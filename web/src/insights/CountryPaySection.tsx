@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { type CountryPay, fetchCountryPay } from '../api.ts'
 import { formatMoney } from '../format.ts'
-import { NotLoaded } from './NotLoaded.tsx'
+import { NotLoaded } from '../NotLoaded.tsx'
 import { PayTable } from './PayTable.tsx'
 
 export function CountryPaySection() {
@@ -10,19 +10,23 @@ export function CountryPaySection() {
   return (
     <section className="grid gap-3">
       <h2 className="text-lg font-semibold">Pay by country</h2>
-      {pay.data ? (
-        <>
-          <p className="text-sm">{describeTotal(pay.data)}</p>
-          <PayTable
-            name="Pay by country"
-            groupedBy="Country"
-            rows={pay.data.countries.map(({ country, ...figures }) => ({ group: country, ...figures }))}
-          />
-        </>
-      ) : (
-        <NotLoaded error={pay.error} />
-      )}
+      {pay.data ? <CountryPayFigures pay={pay.data} /> : <NotLoaded what="figures" queries={[pay]} />}
     </section>
+  )
+}
+
+function CountryPayFigures({ pay }: { pay: CountryPay }) {
+  if (pay.countries.length === 0) return <p>Nobody has a salary yet.</p>
+
+  return (
+    <>
+      <p className="text-sm">{describeTotal(pay)}</p>
+      <PayTable
+        name="Pay by country"
+        groupedBy="Country"
+        rows={pay.countries.map(({ country, ...figures }) => ({ group: country, ...figures }))}
+      />
+    </>
   )
 }
 

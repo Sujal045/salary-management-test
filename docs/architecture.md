@@ -155,6 +155,12 @@ The insights page only shows these figures; it calculates nothing. The list of p
 median comes with the limits that were used, so the explanation on the page always matches the rule.
 The country chosen for pay by job title is in the page address, so it survives a refresh.
 
+## When something is loading, empty or wrong
+
+Every page uses the same component while something loads or has failed. After a failure it offers
+"Try again", because the connection may be back. When the API refused, trying again would not help,
+so it says why and links to all employees. An empty result always says so in words.
+
 ## Rules that apply everywhere
 
 - **Today's date** is one UTC date. It is read in one place at the edge of the server and passed

@@ -1,4 +1,5 @@
 import { NavLink, Route, Routes } from 'react-router'
+import { DeadEnd } from './DeadEnd.tsx'
 import { EmployeePage } from './employees/EmployeePage.tsx'
 import { EmployeesPage } from './employees/EmployeesPage.tsx'
 import { NewEmployeePage } from './employees/NewEmployeePage.tsx'
@@ -26,6 +27,7 @@ export function App() {
           <Route path="/employees/new" element={<NewEmployeePage />} />
           <Route path="/employees/:id" element={<EmployeePage />} />
           <Route path="/insights" element={<InsightsPage />} />
+          <Route path="*" element={<DeadEnd message="This page does not exist." />} />
         </Routes>
       </main>
     </>

@@ -2,7 +2,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { fetchEmployees } from '../api.ts'
-import { EmployeeFilters, type FilterName, filterNames } from './EmployeeFilters.tsx'
+import { NotLoaded } from '../NotLoaded.tsx'
+import { EmployeeFilters, type FilterName, filterNames, hasFilters } from './EmployeeFilters.tsx'
 import { EmployeeTable } from './EmployeeTable.tsx'
 import { Pager } from './Pager.tsx'
 
@@ -24,6 +25,8 @@ export function EmployeesPage() {
     // Keeps the old rows on screen while the next page loads, so the table does not jump
     placeholderData: keepPreviousData,
   })
+
+  const isAfterLastPage = list.data !== undefined && list.data.total > 0 && list.data.employees.length === 0
 
   function openPage(newPage: number) {
     setParams((current) => {
@@ -66,11 +69,10 @@ export function EmployeesPage() {
             <Link to="/employees/new">Add employee</Link>
           </Button>
         </div>
-        {list.data && <Pager page={page} pageSize={pageSize} total={list.data.total} onOpen={openPage} />}
+        {list.data && !isAfterLastPage && <Pager page={page} pageSize={pageSize} total={list.data.total} onOpen={openPage} />}
       </div>
       <EmployeeFilters params={params} onFilter={filterBy} onClear={clearFilters} />
-      {list.isPending && <p role="status">Loading employees…</p>}
-      {list.isError && <p role="alert">The employees could not be loaded. Refresh the page to try again.</p>}
+      {!list.isSuccess && <NotLoaded what="employees" queries={[list]} />}
       {list.data && (
         <EmployeeTable
           employees={list.data.employees}
@@ -81,7 +83,19 @@ export function EmployeesPage() {
           isStale={list.isPlaceholderData}
         />
       )}
-      {list.data?.total === 0 && <p className="py-8 text-center">No employees match the search and filters.</p>}
+      {list.data?.total === 0 && (
+        <p className="py-8 text-center">
+          {hasFilters(params) ? 'No employees match the search and filters.' : 'There are no employees yet.'}
+        </p>
+      )}
+      {isAfterLastPage && (
+        <div className="grid justify-items-center gap-3 py-8">
+          <p>There are no employees on this page.</p>
+          <Button variant="outline" onClick={() => openPage(1)}>
+            Go to the first page
+          </Button>
+        </div>
+      )}
     </>
   )
 }

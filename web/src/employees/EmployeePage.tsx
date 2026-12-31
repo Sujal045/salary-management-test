@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useParams } from 'react-router'
-import { type Employee, fetchEmployee, Refusal, saveEmployee } from '../api.ts'
+import { type Employee, fetchEmployee, saveEmployee } from '../api.ts'
+import { NotLoaded } from '../NotLoaded.tsx'
 import { EmployeeForm } from './EmployeeForm.tsx'
 import { SalarySection } from './SalarySection.tsx'
 import { useChoices } from './useChoices.ts'
@@ -47,11 +48,7 @@ export function EmployeePage() {
     return isSuccess
   }
 
-  if (!employee.data || !choices.data) {
-    const failed = employee.error ?? choices.error
-    if (!failed) return <p role="status">Loading employee…</p>
-    return <p role="alert">{failed instanceof Refusal ? failed.message : 'The employee could not be loaded.'}</p>
-  }
+  if (!employee.data || !choices.data) return <NotLoaded what="employee" queries={[employee, choices]} />
 
   return (
     <>

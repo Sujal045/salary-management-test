@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { fetchOutliers, type Outliers } from '../api.ts'
-import { NotLoaded } from './NotLoaded.tsx'
+import { NotLoaded } from '../NotLoaded.tsx'
 import { MoneyCell } from './PayTable.tsx'
 
 export function OutliersSection() {
@@ -11,7 +11,7 @@ export function OutliersSection() {
   return (
     <section className="grid gap-3">
       <h2 className="text-lg font-semibold">Far from the median</h2>
-      {outliers.data ? <OutlierList {...outliers.data} /> : <NotLoaded error={outliers.error} />}
+      {outliers.data ? <OutlierList {...outliers.data} /> : <NotLoaded what="figures" queries={[outliers]} />}
     </section>
   )
 }

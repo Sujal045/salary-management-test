@@ -2,7 +2,7 @@ import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { EmployeeList } from '../api.ts'
-import { openApp } from '../test-app.tsx'
+import { choices, failOnce, openApp } from '../test-app.tsx'
 
 afterEach(() => {
   cleanup()
@@ -65,7 +65,62 @@ test('shows each employee with the current salary in its own currency', async ()
 test('says so when the employees cannot be loaded', async () => {
   openApp('/', () => new Response(null, { status: 500 }))
 
-  expect((await screen.findByRole('alert')).textContent).toContain('The employees could not be loaded')
+  expect((await screen.findByRole('alert')).textContent).toBe('The employees could not be loaded.')
+})
+
+test('says that the employees are loading', () => {
+  openApp('/', () => new Promise(() => {}))
+
+  expect(screen.getByRole('status').textContent).toBe('Loading employees…')
+})
+
+test('can try again when loading failed', async () => {
+  openApp('/', failOnce(() => Response.json({ employees: [ana], total: 1 })))
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+
+  expect(await screen.findByText('Ana Silva')).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('says so when only the filters cannot be loaded, and can try again', async () => {
+  const answerChoices = failOnce(() => Response.json(choices))
+  openApp('/', () => Response.json({ employees: [ana], total: 1 }), answerChoices)
+  expect((await screen.findByRole('alert')).textContent).toBe('The filters could not be loaded.')
+  expect(await screen.findByText('Ana Silva')).toBeTruthy()
+
+  await userEvent.click(button('Try again'))
+
+  await choose('Country', 'Japan')
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('a damaged address says so, and leads back to all employees', async () => {
+  const error = { code: 'invalid_input', message: 'Some values are not valid', fields: { page: 'Use a whole number from 1' } }
+  openApp('/?page=abc', ({ query }) =>
+    query.has('page') ? Response.json({ error }, { status: 400 }) : Response.json({ employees: [ana], total: 1 }),
+  )
+  expect((await screen.findByRole('alert')).textContent).toBe('This address is not valid.')
+
+  await userEvent.click(screen.getByRole('link', { name: 'Show all employees' }))
+
+  expect(await screen.findByText('Ana Silva')).toBeTruthy()
+})
+
+test('a page after the last one says so, and leads to the first page', async () => {
+  openList('/?page=9', (query) => (query.get('page') === '9' ? { employees: [], total: 60 } : sixtyPeople(query)))
+  expect(await screen.findByText('There are no employees on this page.')).toBeTruthy()
+  expect(screen.queryByText(/of 60/)).toBeNull()
+
+  await userEvent.click(button('Go to the first page'))
+
+  expect(await screen.findByText('Page 1, name asc')).toBeTruthy()
+})
+
+test('says so when there are no employees at all', async () => {
+  openList('/', () => ({ employees: [], total: 0 }))
+
+  expect(await screen.findByText('There are no employees yet.')).toBeTruthy()
 })
 
 test('moves through the pages', async () => {
