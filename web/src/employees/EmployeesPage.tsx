@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
+import { Button } from '@/components/ui/button'
 import { fetchEmployees } from '../api.ts'
 import { EmployeeFilters, type FilterName, filterNames } from './EmployeeFilters.tsx'
 import { EmployeeTable } from './EmployeeTable.tsx'
@@ -59,7 +60,12 @@ export function EmployeesPage() {
   return (
     <>
       <div className="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Employees</h1>
+        <div className="flex items-center gap-4">
+          <h1 className="text-2xl font-semibold">Employees</h1>
+          <Button asChild>
+            <Link to="/employees/new">Add employee</Link>
+          </Button>
+        </div>
         {list.data && <Pager page={page} pageSize={pageSize} total={list.data.total} onOpen={openPage} />}
       </div>
       <EmployeeFilters params={params} onFilter={filterBy} onClear={clearFilters} />

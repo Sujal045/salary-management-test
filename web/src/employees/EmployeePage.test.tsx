@@ -60,7 +60,7 @@ test('opens from the list, filled in with the details', async () => {
   expect(await screen.findByRole('heading', { name: 'Ana Silva' })).toBeTruthy()
   expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Email' }).value).toBe('ana@example.com')
   const chosen = screen.getAllByRole<HTMLSelectElement>('combobox').map((select) => select.selectedOptions[0]?.text)
-  expect(chosen).toEqual(['United States', 'Engineering', 'Engineer'])
+  expect(chosen).toEqual(['Engineering', 'Engineer', 'United States'])
 })
 
 test('saves the details, and can save again after that', async () => {
@@ -136,7 +136,7 @@ test('says so when the save does not reach the server', async () => {
   await retype('Full name', 'Ana Costa')
   await save()
 
-  expect((await screen.findByRole('alert')).textContent).toBe('The changes could not be saved. Please try again.')
+  expect((await screen.findByRole('alert')).textContent).toBe('The employee could not be saved. Please try again.')
   expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Full name' }).value).toBe('Ana Costa')
 })
 

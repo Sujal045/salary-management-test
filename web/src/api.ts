@@ -27,6 +27,13 @@ export function saveEmployee(id: number, edit: EmployeeEdit) {
   return request<Employee>(`/api/employees/${id}`, 'PUT', edit)
 }
 
+/** What the form for a new employee sends. The amount is the text as typed, so no digits are lost. */
+export type NewEmployee = Omit<EmployeeEdit, 'version'> & { countryCode: string; amount: string; effectiveDate: string }
+
+export function addEmployee(employee: NewEmployee) {
+  return request<Employee>('/api/employees', 'POST', employee)
+}
+
 /** The API refused the request and explained why, in the format every API error has. */
 export class Refusal extends Error {
   readonly code: ApiError['error']['code']

@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
-import { fetchChoices, fetchEmployee, Refusal, saveEmployee } from '../api.ts'
+import { fetchEmployee, Refusal, saveEmployee } from '../api.ts'
 import { EmployeeForm } from './EmployeeForm.tsx'
+import { useChoices } from './useChoices.ts'
 
 export function EmployeePage() {
   const id = useParams().id!
   const queryClient = useQueryClient()
-  const choices = useQuery({ queryKey: ['choices'], queryFn: fetchChoices, staleTime: Infinity })
+  const choices = useChoices()
   const employee = useQuery({
     queryKey: ['employee', id],
     queryFn: () => fetchEmployee(id),
@@ -39,7 +40,7 @@ export function EmployeePage() {
   }
   if (!employee.data || !choices.data) return <p role="status">Loading employee…</p>
 
-  const refusal = save.error instanceof Refusal ? save.error : undefined
+  const isConflict = save.error instanceof Refusal && save.error.code === 'conflict'
 
   return (
     <>
@@ -49,24 +50,21 @@ export function EmployeePage() {
         key={employee.data.version}
         employee={employee.data}
         choices={choices.data}
-        errors={refusal?.fields ?? {}}
+        error={save.error}
         isSaving={save.isPending}
         onSave={(values) => save.mutate(values)}
         onChange={() => save.isSuccess && save.reset()}
       />
-      <div className="mt-4 text-sm">
-        {save.isSuccess && <p role="status">Saved</p>}
-        {save.isError && (
-          <p role="alert" className="text-destructive">
-            {refusal?.message ?? 'The changes could not be saved. Please try again.'}
-          </p>
-        )}
-        {refusal?.code === 'conflict' && (
-          <Button variant="outline" className="mt-2" onClick={() => void loadLatest()}>
-            Load the latest details
-          </Button>
-        )}
-      </div>
+      {save.isSuccess && (
+        <p role="status" className="mt-3 text-sm">
+          Saved
+        </p>
+      )}
+      {isConflict && (
+        <Button variant="outline" className="mt-3" onClick={() => void loadLatest()}>
+          Load the latest details
+        </Button>
+      )}
     </>
   )
 }

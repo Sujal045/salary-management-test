@@ -1,9 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
 import { type SubmitEvent, useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
-import { fetchChoices } from '../api.ts'
+import { useChoices } from './useChoices.ts'
 
 /** The names used in the address, which are also the names the API uses. */
 export const filterNames = ['search', 'country', 'departmentId', 'jobTitleId'] as const
@@ -17,8 +16,7 @@ type Props = {
 }
 
 export function EmployeeFilters({ params, onFilter, onClear }: Props) {
-  // The choices never change while the app is open
-  const choices = useQuery({ queryKey: ['choices'], queryFn: fetchChoices, staleTime: Infinity })
+  const choices = useChoices()
   const countries = choices.data?.countries.map(({ code, name }) => ({ value: code, name }))
   const departments = choices.data?.departments.map(({ id, name }) => ({ value: String(id), name }))
   const jobTitles = choices.data?.jobTitles.map(({ id, name }) => ({ value: String(id), name }))

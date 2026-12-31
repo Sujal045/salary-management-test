@@ -1,6 +1,7 @@
 import { NavLink, Route, Routes } from 'react-router'
 import { EmployeePage } from './employees/EmployeePage.tsx'
 import { EmployeesPage } from './employees/EmployeesPage.tsx'
+import { NewEmployeePage } from './employees/NewEmployeePage.tsx'
 
 export function App() {
   return (
@@ -18,6 +19,7 @@ export function App() {
       <main className="mx-auto max-w-7xl px-6 py-8">
         <Routes>
           <Route path="/" element={<EmployeesPage />} />
+          <Route path="/employees/new" element={<NewEmployeePage />} />
           <Route path="/employees/:id" element={<EmployeePage />} />
         </Routes>
       </main>
