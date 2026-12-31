@@ -9,7 +9,8 @@
     "typecheck": "tsc",
     "db:generate": "drizzle-kit generate",
     "seed": "node --env-file-if-exists=.env src/seed/main.ts",
-    "measure": "node --env-file-if-exists=.env src/db/measure.ts"
+    "measure": "node --env-file-if-exists=.env src/db/measure.ts",
+    "measure:live": "node src/measure-live.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

@@ -2,6 +2,7 @@ import { connectToDatabase } from './connect.ts'
 import { type EmployeeQuery, listEmployees } from './employee-list.ts'
 import { findEmployee } from './employees.ts'
 import { findOutliers, payPerCountry, payPerJobTitle } from './insights.ts'
+import { measure } from '../timing.ts'
 
 // Times the real queries against the database in DATABASE_URL. It only reads. Results are in docs/performance.md.
 const today = '2026-12-31'
@@ -17,26 +18,14 @@ const lists: Record<string, EmployeeQuery> = {
 
 const { db, close } = connectToDatabase()
 
-async function measure(name: string, query: () => Promise<unknown>) {
-  await query() // the first run also opens the connection
-  const times = []
-  for (let run = 0; run < runs; run++) {
-    const start = performance.now()
-    await query()
-    times.push(performance.now() - start)
-  }
-  times.sort((a, b) => a - b)
-  console.log(`${name}: median ${times[Math.floor(runs / 2)]!.toFixed(1)} ms, slowest ${times.at(-1)!.toFixed(1)} ms`)
-}
-
 try {
   // Shows how much of the times below is only the network. A list makes two trips, and so does one employee.
-  await measure('Empty query, one trip', () => db.execute('select 1'))
-  for (const [name, query] of Object.entries(lists)) await measure(name, () => listEmployees(db, query, today))
-  await measure('One employee with history', () => findEmployee(db, 5_000, today))
-  await measure('Pay by country', () => payPerCountry(db, today))
-  await measure('Pay by job title in one country', () => payPerJobTitle(db, 'IN', today))
-  await measure('People far from the median', () => findOutliers(db, today))
+  await measure('Empty query, one trip', runs, () => db.execute('select 1'))
+  for (const [name, query] of Object.entries(lists)) await measure(name, runs, () => listEmployees(db, query, today))
+  await measure('One employee with history', runs, () => findEmployee(db, 5_000, today))
+  await measure('Pay by country', runs, () => payPerCountry(db, today))
+  await measure('Pay by job title in one country', runs, () => payPerJobTitle(db, 'IN', today))
+  await measure('People far from the median', runs, () => findOutliers(db, today))
 } finally {
   await close()
 }
