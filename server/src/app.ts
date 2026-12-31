@@ -1,4 +1,5 @@
 import express from 'express'
+import { answerNotFound, handleErrors } from './routes/errors.ts'
 
 /** @param webRoot folder that holds the built web page */
 export function createApp(webRoot: string) {
@@ -8,7 +9,9 @@ export function createApp(webRoot: string) {
     response.json({ status: 'ok' })
   })
 
+  app.use('/api', answerNotFound)
   app.use(express.static(webRoot))
+  app.use(handleErrors)
 
   return app
 }
