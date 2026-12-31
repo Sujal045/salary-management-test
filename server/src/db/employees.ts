@@ -1,11 +1,22 @@
 import { and, desc, eq, lte } from 'drizzle-orm'
 import type { Database } from './database.ts'
-import { employees, salaryRecords } from './schema.ts'
+import { countries, currencies, employees, salaryRecords } from './schema.ts'
 
 export type NewEmployee = Omit<typeof employees.$inferInsert, 'id' | 'version'>
 /** The country is left out, because changing it would change the currency of the salary history. */
 export type EmployeeChanges = Omit<NewEmployee, 'countryCode'>
 export type NewSalary = Omit<typeof salaryRecords.$inferInsert, 'id' | 'employeeId' | 'createdAt'>
+
+/** The currency that salaries in a country are paid in. */
+export async function findCurrency(db: Database, countryCode: string) {
+  const found = await db
+    .select({ code: currencies.code, minorDigits: currencies.minorDigits })
+    .from(countries)
+    .innerJoin(currencies, eq(currencies.code, countries.currencyCode))
+    .where(eq(countries.code, countryCode))
+
+  return found[0]
+}
 
 /** Saves both or neither, so there is never an employee without a salary. */
 export async function createEmployee(db: Database, employee: NewEmployee, firstSalary: NewSalary) {

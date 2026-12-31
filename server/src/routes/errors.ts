@@ -1,6 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express'
 import { ZodError } from 'zod'
-import { NotFound } from '../services/errors.ts'
+import { InvalidInput, NotFound } from '../services/errors.ts'
 
 /** Every error the API sends has this shape. */
 export type ApiError = {
@@ -27,7 +27,12 @@ function describe(error: unknown): [status: number, body: ApiError['error']] {
     const fields = Object.fromEntries(error.issues.map((issue) => [issue.path.join('.'), issue.message]))
     return [400, { code: 'invalid_input', message: 'Some values are not valid', fields }]
   }
+  if (error instanceof InvalidInput) return [400, { code: 'invalid_input', message: error.message, fields: error.fields }]
   if (error instanceof NotFound) return [404, { code: 'not_found', message: error.message }]
+  // Express itself refuses broken JSON and broken addresses, and marks them with a 4xx status
+  if (error instanceof Error && 'status' in error && Number(error.status) < 500) {
+    return [400, { code: 'invalid_input', message: 'The request could not be read' }]
+  }
 
   console.error(error)
   return [500, { code: 'internal_error', message: 'Something went wrong. Please try again.' }]
