@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { checkSalaryChange, currentSalaryDate } from '../domain/salary-change.ts'
 import { generateEmployees } from './generator.ts'
-import { countries, jobTitles } from './reference-data.ts'
+import { countries, currencies, jobTitles } from './reference-data.ts'
 
 const today = '2026-12-31'
 const employees = generateEmployees({ count: 10_000, seed: 1, today })
@@ -81,4 +81,10 @@ test('about 1 in 100 people are paid more than 40% away from the median of their
 
   expect(outliers).toBeGreaterThan(50)
   expect(outliers).toBeLessThan(200)
+})
+
+test.each(currencies)('$code has as many decimals here as in the browser, which shows the amounts', ({ code, minorDigits }) => {
+  const format = new Intl.NumberFormat('en-US', { style: 'currency', currency: code })
+
+  expect(format.resolvedOptions().maximumFractionDigits).toBe(minorDigits)
 })
