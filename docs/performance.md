@@ -8,7 +8,7 @@ A list is one page of 25 employees with their current salary, plus the count of 
 
 ### On Neon, the online database
 
-Time spent inside the database, as reported by PostgreSQL 18 on Neon's free plan in Oregon
+Time spent inside the database, as reported by PostgreSQL 18 on Neon in Oregon
 (`EXPLAIN ANALYZE`, 9 runs each). It leaves out the network.
 
 | Query | Median | Slowest |
