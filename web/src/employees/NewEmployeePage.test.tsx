@@ -37,7 +37,8 @@ test('adds an employee from the list, and then shows the new employee', async ()
   openApp('/', ({ method, path, body }) => {
     if (path === '/api/employees' && method === 'GET') return Response.json({ employees: [], total: 0 })
     if (method === 'POST') sent.push(body)
-    return Response.json({ ...kenji, id: 43, version: 1, currentSalary: null, salaryHistory: [] })
+    const salary = { amountMinor: 6_140_000, currencyCode: 'JPY', effectiveDate: '2026-04-01', reason: 'Hired' }
+    return Response.json({ ...kenji, id: 43, version: 1, currentSalary: null, salaryHistory: [salary] })
   })
 
   await userEvent.click(await screen.findByRole('link', { name: 'Add employee' }))

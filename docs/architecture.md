@@ -133,8 +133,9 @@ and adds the record in one transaction. Editing an employee uses the same versio
 
 A new salary must start after the one in effect today and at most 12 months ahead. For someone who
 has not started yet, it must start after their first salary. Raises already planned for later do not
-block it. The response lists them, and the page will warn HR about them before saving and mark
-planned raises in the history.
+block it. The response lists them, and the page warns HR before saving and marks planned raises in
+the history. The page treats every salary after the current one as planned, so the clock of HR's
+computer does not matter.
 
 The first salary of a new employee can start on any date from 1900 up to 12 months ahead, and its
 reason is always "Hired". A repeated email is caught by the database when saving, not looked up

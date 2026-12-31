@@ -1,11 +1,12 @@
 import type { listChoices } from '../../server/src/db/choices.ts'
 import type { listEmployees } from '../../server/src/db/employee-list.ts'
 import type { ApiError } from '../../server/src/routes/errors.ts'
-import type { openEmployee } from '../../server/src/services/employees.ts'
+import type { changeSalary as changeSalaryOnServer, openEmployee } from '../../server/src/services/employees.ts'
 
 // The types come from the server, so the page and the API cannot drift apart.
 export type Choices = Awaited<ReturnType<typeof listChoices>>
 export type Employee = Awaited<ReturnType<typeof openEmployee>>
+export type Salary = Employee['salaryHistory'][number]
 export type EmployeeList = Awaited<ReturnType<typeof listEmployees>>
 
 export function fetchChoices() {
@@ -32,6 +33,13 @@ export type NewEmployee = Omit<EmployeeEdit, 'version'> & { countryCode: string;
 
 export function addEmployee(employee: NewEmployee) {
   return request<Employee>('/api/employees', 'POST', employee)
+}
+
+export type SalaryChange = { version: number; amount: string; effectiveDate: string; reason: string }
+
+export function changeSalary(id: number, change: SalaryChange) {
+  type Result = Awaited<ReturnType<typeof changeSalaryOnServer>>
+  return request<Result>(`/api/employees/${id}/salary-changes`, 'POST', change)
 }
 
 /** The API refused the request and explained why, in the format every API error has. */
