@@ -4,7 +4,7 @@ import { findEmployee } from './employees.ts'
 
 // Times the real queries against the database in DATABASE_URL. It only reads. Results are in docs/performance.md.
 const today = '2026-12-31'
-const runs = 30
+const runs = Number(process.argv[2] ?? 30)
 const firstPage = { page: 1, pageSize: 25 }
 const lists: Record<string, EmployeeQuery> = {
   'First page, by name': firstPage,
@@ -25,10 +25,12 @@ async function measure(name: string, query: () => Promise<unknown>) {
     times.push(performance.now() - start)
   }
   times.sort((a, b) => a - b)
-  console.log(`${name}: median ${times[runs / 2]!.toFixed(1)} ms, slowest ${times.at(-1)!.toFixed(1)} ms`)
+  console.log(`${name}: median ${times[Math.floor(runs / 2)]!.toFixed(1)} ms, slowest ${times.at(-1)!.toFixed(1)} ms`)
 }
 
 try {
+  // Shows how much of the times below is only the network. A list makes two trips, and so does one employee.
+  await measure('Empty query, one trip', () => db.execute('select 1'))
   for (const [name, query] of Object.entries(lists)) await measure(name, () => listEmployees(db, query, today))
   await measure('One employee with history', () => findEmployee(db, 5_000, today))
 } finally {
