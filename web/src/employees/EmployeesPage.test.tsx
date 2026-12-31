@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
-import type { EmployeeList } from '../api.ts'
+import type { Choices, EmployeeList } from '../api.ts'
 import { App } from '../App.tsx'
 
 afterEach(() => {
@@ -21,10 +21,20 @@ const ana: EmployeeList['employees'][number] = {
   currentSalary: { amountMinor: 8_500_050, currencyCode: 'USD' },
 }
 
+const choices: Choices = {
+  countries: [
+    { code: 'JP', name: 'Japan', currencyCode: 'JPY', minorDigits: 0 },
+    { code: 'US', name: 'United States', currencyCode: 'USD', minorDigits: 2 },
+  ],
+  departments: [{ id: 4, name: 'Sales' }],
+  jobTitles: [{ id: 7, name: 'Sales Manager' }],
+}
+
 /** Opens the app at an address. The function plays the part of the API. */
 function openApp(address: string, listEmployees: (query: URLSearchParams) => EmployeeList) {
   vi.stubGlobal('fetch', (url: string) => {
     const { pathname, searchParams } = new URL(url, 'http://localhost')
+    if (pathname === '/api/choices') return Promise.resolve(Response.json(choices))
     if (pathname !== '/api/employees') return Promise.resolve(new Response(null, { status: 404 }))
     return Promise.resolve(Response.json(listEmployees(searchParams)))
   })
@@ -46,6 +56,19 @@ function renderApp(address: string) {
 function sixtyPeople(query: URLSearchParams): EmployeeList {
   const sorting = `${query.get('sort') ?? 'name'} ${query.get('direction') ?? 'asc'}`
   return { employees: [{ ...ana, fullName: `Page ${query.get('page') ?? 1}, ${sorting}` }], total: 60 }
+}
+
+/** One person, named after everything that was asked for except the page size. */
+function namedAfterQuery(query: URLSearchParams): EmployeeList {
+  query.delete('pageSize')
+  return { employees: [{ ...ana, fullName: `Asked for: ${query}` }], total: 60 }
+}
+
+/** Waits for the choices to load, because a filter cannot be used before that. */
+async function choose(filter: string, option: string) {
+  const select = screen.getByRole<HTMLSelectElement>('combobox', { name: filter })
+  await waitFor(() => expect(select.disabled).toBe(false))
+  await userEvent.selectOptions(select, option)
 }
 
 function button(name: string) {
@@ -117,4 +140,74 @@ test('the address decides the page and sorting, so a refresh keeps them', async 
   openApp('/?page=2&sort=department&direction=desc', sixtyPeople)
 
   expect(await screen.findByText('Page 2, department desc')).toBeTruthy()
+})
+
+test('searches by name or email, from the first page', async () => {
+  openApp('/?page=3', namedAfterQuery)
+
+  await userEvent.type(screen.getByRole('searchbox', { name: 'Search by name or email' }), ' silva {Enter}')
+
+  expect(await screen.findByText('Asked for: search=silva')).toBeTruthy()
+})
+
+test('filters by country, department and job title together, from the first page', async () => {
+  openApp('/?page=3', namedAfterQuery)
+
+  await choose('Country', 'Japan')
+  await choose('Department', 'Sales')
+  await choose('Job title', 'Sales Manager')
+
+  expect(await screen.findByText('Asked for: country=JP&departmentId=4&jobTitleId=7')).toBeTruthy()
+})
+
+test('a filter can be removed again', async () => {
+  openApp('/?country=JP&departmentId=4', namedAfterQuery)
+
+  await choose('Country', 'All countries')
+
+  expect(await screen.findByText('Asked for: departmentId=4')).toBeTruthy()
+})
+
+test('sorts by salary only when one country is chosen', async () => {
+  openApp('/', namedAfterQuery)
+  await screen.findByRole('table')
+  expect(screen.queryByRole('button', { name: 'Current salary' })).toBeNull()
+
+  await choose('Country', 'Japan')
+  await userEvent.click(await screen.findByRole('button', { name: 'Current salary' }))
+
+  expect(await screen.findByText('Asked for: country=JP&sort=salary&direction=asc')).toBeTruthy()
+})
+
+test('sorting by salary ends when the country is removed', async () => {
+  openApp('/?country=JP&sort=salary&direction=desc', namedAfterQuery)
+
+  await choose('Country', 'All countries')
+
+  expect(await screen.findByText('Asked for:')).toBeTruthy()
+})
+
+test('the address fills in the search and the filters', async () => {
+  openApp('/?search=silva&country=JP&departmentId=4&jobTitleId=7', namedAfterQuery)
+  await screen.findByRole('option', { name: 'Japan' })
+
+  expect(screen.getByRole<HTMLInputElement>('searchbox').value).toBe('silva')
+  const chosen = screen.getAllByRole<HTMLSelectElement>('combobox').map((filter) => filter.selectedOptions[0]?.text)
+  expect(chosen).toEqual(['Japan', 'Sales', 'Sales Manager'])
+})
+
+test('clears the search and all filters at once, and keeps the sorting', async () => {
+  openApp('/?search=silva&country=JP&departmentId=4&jobTitleId=7&sort=department&direction=desc', namedAfterQuery)
+
+  await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+
+  expect(await screen.findByText('Asked for: sort=department&direction=desc')).toBeTruthy()
+  expect(screen.getByRole<HTMLInputElement>('searchbox').value).toBe('')
+  expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull()
+})
+
+test('says so when nobody matches', async () => {
+  openApp('/?search=nobody', () => ({ employees: [], total: 0 }))
+
+  expect(await screen.findByText('No employees match the search and filters.')).toBeTruthy()
 })

@@ -35,8 +35,9 @@ When there are no rules to apply, as for the employee list, the route calls the 
 `server` holds the API, the schema and the seed script. `web` holds the React app, and imports
 the API's TypeScript types from `server` as types only, so the two cannot drift apart.
 
-The page number and sorting of the employee table live in the web address, so refresh, bookmarks and
-the back button work. The parts in `web/src/components/ui` are copied in by shadcn/ui, not written by us.
+The page, sorting, search and filters of the employee table live in the web address, so refresh,
+bookmarks and the back button work. The parts in `web/src/components/ui` are copied in by shadcn/ui,
+not written by us.
 
 ## Data model
 

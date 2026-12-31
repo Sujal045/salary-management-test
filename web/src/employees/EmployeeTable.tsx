@@ -11,11 +11,13 @@ type Sorting = {
 
 type Props = Sorting & {
   employees: EmployeeList['employees']
+  /** Only within one country, because currencies differ. */
+  canSortBySalary: boolean
   /** True while these are still the rows of the previous page. */
   isStale: boolean
 }
 
-export function EmployeeTable({ employees, isStale, ...sorting }: Props) {
+export function EmployeeTable({ employees, canSortBySalary, isStale, ...sorting }: Props) {
   return (
     <Table className={isStale ? 'opacity-50' : ''}>
       <TableHeader>
@@ -25,7 +27,13 @@ export function EmployeeTable({ employees, isStale, ...sorting }: Props) {
           <SortableHead column="country" label="Country" {...sorting} />
           <SortableHead column="department" label="Department" {...sorting} />
           <SortableHead column="jobTitle" label="Job title" {...sorting} />
-          <TableHead className="text-right">Current salary</TableHead>
+          {canSortBySalary ? (
+            <SortableHead column="salary" label="Current salary" className="text-right" {...sorting} />
+          ) : (
+            <TableHead className="text-right" title="Choose a country to sort by salary">
+              Current salary
+            </TableHead>
+          )}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -50,12 +58,17 @@ export function EmployeeTable({ employees, isStale, ...sorting }: Props) {
   )
 }
 
-function SortableHead({ column, label, sort, direction, onSort }: Sorting & { column: string; label: string }) {
+type SortableHeadProps = Sorting & { column: string; label: string; className?: string }
+
+function SortableHead({ column, label, className, sort, direction, onSort }: SortableHeadProps) {
   const isSorted = column === sort
   const Arrow = direction === 'asc' ? ArrowUp : ArrowDown
 
   return (
-    <TableHead aria-sort={isSorted ? (direction === 'asc' ? 'ascending' : 'descending') : undefined}>
+    <TableHead
+      className={className}
+      aria-sort={isSorted ? (direction === 'asc' ? 'ascending' : 'descending') : undefined}
+    >
       <button
         type="button"
         className="inline-flex cursor-pointer items-center gap-1 hover:text-primary"

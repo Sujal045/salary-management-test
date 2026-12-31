@@ -1,12 +1,13 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { fetchEmployees } from '../api.ts'
+import { EmployeeFilters, type FilterName, filterNames } from './EmployeeFilters.tsx'
 import { EmployeeTable } from './EmployeeTable.tsx'
 import { Pager } from './Pager.tsx'
 
 const pageSize = 25
 
-/** The page and sorting live in the address, so refresh, bookmarks and the back button work. */
+/** The page, sorting, search and filters live in the address, so refresh, bookmarks and the back button work. */
 export function EmployeesPage() {
   const [params, setParams] = useSearchParams()
   const page = Number(params.get('page') ?? 1)
@@ -40,12 +41,28 @@ export function EmployeesPage() {
     })
   }
 
+  /** Shows the first page of the new result. An empty value removes the filter. */
+  function filterBy(name: FilterName, value: string) {
+    setParams((current) => {
+      setFilter(current, name, value)
+      return current
+    })
+  }
+
+  function clearFilters() {
+    setParams((current) => {
+      for (const name of filterNames) setFilter(current, name, '')
+      return current
+    })
+  }
+
   return (
     <>
       <div className="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Employees</h1>
         {list.data && <Pager page={page} pageSize={pageSize} total={list.data.total} onOpen={openPage} />}
       </div>
+      <EmployeeFilters params={params} onFilter={filterBy} onClear={clearFilters} />
       {list.isPending && <p role="status">Loading employees…</p>}
       {list.isError && <p role="alert">The employees could not be loaded. Refresh the page to try again.</p>}
       {list.data && (
@@ -53,10 +70,24 @@ export function EmployeesPage() {
           employees={list.data.employees}
           sort={sort}
           direction={direction}
+          canSortBySalary={params.has('country')}
           onSort={sortBy}
           isStale={list.isPlaceholderData}
         />
       )}
+      {list.data?.total === 0 && <p className="py-8 text-center">No employees match the search and filters.</p>}
     </>
   )
+}
+
+function setFilter(params: URLSearchParams, name: FilterName, value: string) {
+  if (value) params.set(name, value)
+  else params.delete(name)
+  params.delete('page')
+
+  // Salaries can only be compared within one country, because currencies differ
+  if (!params.has('country') && params.get('sort') === 'salary') {
+    params.delete('sort')
+    params.delete('direction')
+  }
 }

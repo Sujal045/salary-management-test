@@ -1,7 +1,13 @@
+import type { listChoices } from '../../server/src/db/choices.ts'
 import type { listEmployees } from '../../server/src/db/employee-list.ts'
 
-/** The type comes from the server, so the page and the API cannot drift apart. */
+// The types come from the server, so the page and the API cannot drift apart.
+export type Choices = Awaited<ReturnType<typeof listChoices>>
 export type EmployeeList = Awaited<ReturnType<typeof listEmployees>>
+
+export function fetchChoices() {
+  return getJson<Choices>('/api/choices')
+}
 
 export function fetchEmployees(query: URLSearchParams) {
   return getJson<EmployeeList>(`/api/employees?${query}`)
