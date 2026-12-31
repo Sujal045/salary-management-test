@@ -189,4 +189,7 @@ One Render Web Service, created by hand in the Render dashboard with these setti
 | Domain | Money, conversion, salary change rules | Plain functions |
 | API and SQL | Filters, current salary, insights, errors | Supertest with PGlite, using the real migrations |
 | Web | Forms, tables, and loading, empty and error states | React Testing Library |
-| One journey | Find an employee, change the salary, see the history | Playwright, separate from the fast suite |
+| One journey | Find an employee, change the salary, see the history. Also one bug that only shows in a real browser | Playwright, separate from the fast suite |
+
+The journey runs with `npm run e2e` and needs Google Chrome, but no database: `journey-server.ts`
+starts the real app with a PostgreSQL inside its own process, 200 sample employees and a fixed date.

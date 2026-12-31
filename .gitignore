@@ -9,4 +9,5 @@
 # Installed packages, test output and the built web page
 node_modules/
 coverage/
+test-results/
 dist/
