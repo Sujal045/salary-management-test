@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp } from 'lucide-react'
+import { Link } from 'react-router'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { EmployeeList } from '../api.ts'
 import { formatMoney } from '../format.ts'
@@ -39,7 +40,11 @@ export function EmployeeTable({ employees, canSortBySalary, isStale, ...sorting 
       <TableBody>
         {employees.map((employee) => (
           <TableRow key={employee.id}>
-            <TableCell className="font-medium">{employee.fullName}</TableCell>
+            <TableCell className="font-medium">
+              <Link to={`/employees/${employee.id}`} className="hover:underline">
+                {employee.fullName}
+              </Link>
+            </TableCell>
             <TableCell className="text-muted-foreground">{employee.email}</TableCell>
             <TableCell>{employee.country}</TableCell>
             <TableCell>{employee.department}</TableCell>

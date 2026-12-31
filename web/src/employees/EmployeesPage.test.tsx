@@ -1,10 +1,8 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
-import type { Choices, EmployeeList } from '../api.ts'
-import { App } from '../App.tsx'
+import type { EmployeeList } from '../api.ts'
+import { openApp } from '../test-app.tsx'
 
 afterEach(() => {
   cleanup()
@@ -21,35 +19,8 @@ const ana: EmployeeList['employees'][number] = {
   currentSalary: { amountMinor: 8_500_050, currencyCode: 'USD' },
 }
 
-const choices: Choices = {
-  countries: [
-    { code: 'JP', name: 'Japan', currencyCode: 'JPY', minorDigits: 0 },
-    { code: 'US', name: 'United States', currencyCode: 'USD', minorDigits: 2 },
-  ],
-  departments: [{ id: 4, name: 'Sales' }],
-  jobTitles: [{ id: 7, name: 'Sales Manager' }],
-}
-
-/** Opens the app at an address. The function plays the part of the API. */
-function openApp(address: string, listEmployees: (query: URLSearchParams) => EmployeeList) {
-  vi.stubGlobal('fetch', (url: string) => {
-    const { pathname, searchParams } = new URL(url, 'http://localhost')
-    if (pathname === '/api/choices') return Promise.resolve(Response.json(choices))
-    if (pathname !== '/api/employees') return Promise.resolve(new Response(null, { status: 404 }))
-    return Promise.resolve(Response.json(listEmployees(searchParams)))
-  })
-  renderApp(address)
-}
-
-function renderApp(address: string) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[address]}>
-        <App />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+function openList(address: string, listEmployees: (query: URLSearchParams) => EmployeeList) {
+  openApp(address, ({ query }) => Response.json(listEmployees(query)))
 }
 
 /** 60 people on 3 pages, named after the page and sorting that were asked for. */
@@ -78,7 +49,7 @@ function button(name: string) {
 test('shows each employee with the current salary in its own currency', async () => {
   const kenji = { ...ana, id: 2, fullName: 'Kenji Sato', currentSalary: { amountMinor: 6_140_000, currencyCode: 'JPY' } }
   const zoe = { ...ana, id: 3, fullName: 'Zoe Roy', currentSalary: null }
-  openApp('/', () => ({ employees: [ana, kenji, zoe], total: 3 }))
+  openList('/', () => ({ employees: [ana, kenji, zoe], total: 3 }))
 
   await screen.findByRole('table')
 
@@ -92,14 +63,13 @@ test('shows each employee with the current salary in its own currency', async ()
 })
 
 test('says so when the employees cannot be loaded', async () => {
-  vi.stubGlobal('fetch', () => Promise.resolve(new Response(null, { status: 500 })))
-  renderApp('/')
+  openApp('/', () => new Response(null, { status: 500 }))
 
   expect((await screen.findByRole('alert')).textContent).toContain('The employees could not be loaded')
 })
 
 test('moves through the pages', async () => {
-  openApp('/', sixtyPeople)
+  openList('/', sixtyPeople)
   await screen.findByText('Page 1, name asc')
   expect(screen.getByText('1–25 of 60')).toBeTruthy()
   expect([button('First').disabled, button('Previous').disabled]).toEqual([true, true])
@@ -115,7 +85,7 @@ test('moves through the pages', async () => {
 })
 
 test('sorts by a column, and the other way round on the second click', async () => {
-  openApp('/', sixtyPeople)
+  openList('/', sixtyPeople)
   await screen.findByText('Page 1, name asc')
 
   await userEvent.click(button('Country'))
@@ -128,7 +98,7 @@ test('sorts by a column, and the other way round on the second click', async () 
 })
 
 test('a new sorting starts at the first page again', async () => {
-  openApp('/?page=3', sixtyPeople)
+  openList('/?page=3', sixtyPeople)
   await screen.findByText('Page 3, name asc')
 
   await userEvent.click(button('Job title'))
@@ -137,13 +107,13 @@ test('a new sorting starts at the first page again', async () => {
 })
 
 test('the address decides the page and sorting, so a refresh keeps them', async () => {
-  openApp('/?page=2&sort=department&direction=desc', sixtyPeople)
+  openList('/?page=2&sort=department&direction=desc', sixtyPeople)
 
   expect(await screen.findByText('Page 2, department desc')).toBeTruthy()
 })
 
 test('searches by name or email, from the first page', async () => {
-  openApp('/?page=3', namedAfterQuery)
+  openList('/?page=3', namedAfterQuery)
 
   await userEvent.type(screen.getByRole('searchbox', { name: 'Search by name or email' }), ' silva {Enter}')
 
@@ -151,7 +121,7 @@ test('searches by name or email, from the first page', async () => {
 })
 
 test('filters by country, department and job title together, from the first page', async () => {
-  openApp('/?page=3', namedAfterQuery)
+  openList('/?page=3', namedAfterQuery)
 
   await choose('Country', 'Japan')
   await choose('Department', 'Sales')
@@ -161,7 +131,7 @@ test('filters by country, department and job title together, from the first page
 })
 
 test('a filter can be removed again', async () => {
-  openApp('/?country=JP&departmentId=4', namedAfterQuery)
+  openList('/?country=JP&departmentId=4', namedAfterQuery)
 
   await choose('Country', 'All countries')
 
@@ -169,7 +139,7 @@ test('a filter can be removed again', async () => {
 })
 
 test('sorts by salary only when one country is chosen', async () => {
-  openApp('/', namedAfterQuery)
+  openList('/', namedAfterQuery)
   await screen.findByRole('table')
   expect(screen.queryByRole('button', { name: 'Current salary' })).toBeNull()
 
@@ -180,7 +150,7 @@ test('sorts by salary only when one country is chosen', async () => {
 })
 
 test('sorting by salary ends when the country is removed', async () => {
-  openApp('/?country=JP&sort=salary&direction=desc', namedAfterQuery)
+  openList('/?country=JP&sort=salary&direction=desc', namedAfterQuery)
 
   await choose('Country', 'All countries')
 
@@ -188,7 +158,7 @@ test('sorting by salary ends when the country is removed', async () => {
 })
 
 test('the address fills in the search and the filters', async () => {
-  openApp('/?search=silva&country=JP&departmentId=4&jobTitleId=7', namedAfterQuery)
+  openList('/?search=silva&country=JP&departmentId=4&jobTitleId=7', namedAfterQuery)
   await screen.findByRole('option', { name: 'Japan' })
 
   expect(screen.getByRole<HTMLInputElement>('searchbox').value).toBe('silva')
@@ -197,7 +167,7 @@ test('the address fills in the search and the filters', async () => {
 })
 
 test('clears the search and all filters at once, and keeps the sorting', async () => {
-  openApp('/?search=silva&country=JP&departmentId=4&jobTitleId=7&sort=department&direction=desc', namedAfterQuery)
+  openList('/?search=silva&country=JP&departmentId=4&jobTitleId=7&sort=department&direction=desc', namedAfterQuery)
 
   await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
 
@@ -207,7 +177,7 @@ test('clears the search and all filters at once, and keeps the sorting', async (
 })
 
 test('says so when nobody matches', async () => {
-  openApp('/?search=nobody', () => ({ employees: [], total: 0 }))
+  openList('/?search=nobody', () => ({ employees: [], total: 0 }))
 
   expect(await screen.findByText('No employees match the search and filters.')).toBeTruthy()
 })

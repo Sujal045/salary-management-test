@@ -1,21 +1,53 @@
 import type { listChoices } from '../../server/src/db/choices.ts'
 import type { listEmployees } from '../../server/src/db/employee-list.ts'
+import type { ApiError } from '../../server/src/routes/errors.ts'
+import type { openEmployee } from '../../server/src/services/employees.ts'
 
 // The types come from the server, so the page and the API cannot drift apart.
 export type Choices = Awaited<ReturnType<typeof listChoices>>
+export type Employee = Awaited<ReturnType<typeof openEmployee>>
 export type EmployeeList = Awaited<ReturnType<typeof listEmployees>>
 
 export function fetchChoices() {
-  return getJson<Choices>('/api/choices')
+  return request<Choices>('/api/choices')
 }
 
 export function fetchEmployees(query: URLSearchParams) {
-  return getJson<EmployeeList>(`/api/employees?${query}`)
+  return request<EmployeeList>(`/api/employees?${query}`)
 }
 
-async function getJson<Result>(address: string) {
-  const response = await fetch(address)
-  if (!response.ok) throw new Error(`${address} answered ${response.status}`)
+export function fetchEmployee(id: string) {
+  return request<Employee>(`/api/employees/${id}`)
+}
 
-  return (await response.json()) as Result
+/** What the edit form sends. The version is the one that was opened, so newer changes are not overwritten. */
+export type EmployeeEdit = Pick<Employee, 'version' | 'fullName' | 'email' | 'departmentId' | 'jobTitleId'>
+
+export function saveEmployee(id: number, edit: EmployeeEdit) {
+  return request<Employee>(`/api/employees/${id}`, 'PUT', edit)
+}
+
+/** The API refused the request and explained why, in the format every API error has. */
+export class Refusal extends Error {
+  readonly code: ApiError['error']['code']
+  readonly fields: Record<string, string>
+
+  constructor({ code, message, fields = {} }: ApiError['error']) {
+    super(message)
+    this.code = code
+    this.fields = fields
+  }
+}
+
+async function request<Result>(address: string, method = 'GET', body?: object) {
+  const response = await fetch(address, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body && JSON.stringify(body),
+  })
+  // Fails when the answer is not from our API, such as an error page of the hosting service
+  const answer = (await response.json()) as unknown
+  if (!response.ok) throw new Refusal((answer as ApiError).error)
+
+  return answer as Result
 }
