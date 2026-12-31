@@ -3,6 +3,7 @@ import { listChoices } from './db/choices.ts'
 import type { Database } from './db/database.ts'
 import { employeeRoutes } from './routes/employees.ts'
 import { answerNotFound, handleErrors } from './routes/errors.ts'
+import { insightRoutes } from './routes/insights.ts'
 
 type Options = {
   db: Database
@@ -25,6 +26,7 @@ export function createApp({ db, today, webRoot }: Options) {
   })
 
   app.use('/api/employees', employeeRoutes(db, today))
+  app.use('/api/insights', insightRoutes(db, today))
   app.use('/api', answerNotFound)
   app.use(express.static(webRoot))
   app.use(handleErrors)
