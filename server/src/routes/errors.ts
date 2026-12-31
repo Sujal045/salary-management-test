@@ -1,11 +1,11 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express'
 import { ZodError } from 'zod'
-import { InvalidInput, NotFound } from '../services/errors.ts'
+import { Conflict, InvalidInput, NotFound } from '../services/errors.ts'
 
 /** Every error the API sends has this shape. */
 export type ApiError = {
   error: {
-    code: 'invalid_input' | 'not_found' | 'internal_error'
+    code: 'invalid_input' | 'not_found' | 'conflict' | 'internal_error'
     message: string
     /** One message for each wrong field, so a form can show it beside the input. */
     fields?: Record<string, string>
@@ -29,6 +29,8 @@ function describe(error: unknown): [status: number, body: ApiError['error']] {
   }
   if (error instanceof InvalidInput) return [400, { code: 'invalid_input', message: error.message, fields: error.fields }]
   if (error instanceof NotFound) return [404, { code: 'not_found', message: error.message }]
+  if (error instanceof Conflict) return [409, { code: 'conflict', message: error.message }]
+
   // Express itself refuses broken JSON and broken addresses, and marks them with a 4xx status
   if (error instanceof Error && 'status' in error && Number(error.status) < 500) {
     return [400, { code: 'invalid_input', message: 'The request could not be read' }]

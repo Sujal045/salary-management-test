@@ -1,9 +1,24 @@
 import { DrizzleQueryError } from 'drizzle-orm'
 import type { Database } from '../db/database.ts'
-import { createEmployee, findCurrency, type NewEmployee } from '../db/employees.ts'
+import {
+  createEmployee,
+  type EmployeeChanges,
+  findCurrency,
+  findEmployee,
+  type NewEmployee,
+  updateEmployee,
+} from '../db/employees.ts'
 import { type Currency, parseMoney } from '../domain/money.ts'
 import { checkSalaryChange } from '../domain/salary-change.ts'
-import { InvalidInput } from './errors.ts'
+import { Conflict, InvalidInput, NotFound } from './errors.ts'
+
+/** One employee with the salary in effect today and the full history. */
+export async function openEmployee(db: Database, id: number, today: string) {
+  const employee = await findEmployee(db, id, today)
+  if (!employee) throw new NotFound('This employee does not exist')
+
+  return employee
+}
 
 /** @returns the id of the new employee */
 export async function addEmployee(
@@ -24,6 +39,23 @@ export async function addEmployee(
   if (Object.keys(errors).length > 0) throw new InvalidInput(errors)
 
   return explainRefusal(createEmployee(db, employee, salary))
+}
+
+/** @param version the version the user had open, so that newer changes are never overwritten */
+export async function editEmployee(
+  db: Database,
+  id: number,
+  version: number,
+  changes: EmployeeChanges,
+  today: string,
+) {
+  const saved = await explainRefusal(updateEmployee(db, id, version, changes))
+  const employee = await openEmployee(db, id, today)
+  if (!saved) {
+    throw new Conflict('This employee was changed after you opened it. Reload to see the latest details, then try again.')
+  }
+
+  return employee
 }
 
 function readAmount(text: string, currency: Currency) {

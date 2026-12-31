@@ -132,6 +132,10 @@ has not started yet, it must start after their first salary. A raise that is
 already planned for later does not block it. The response will include any later planned raise, and
 the page will warn HR about it before saving and mark planned raises in the history.
 
+The first salary of a new employee can start on any date from 1900 up to 12 months ahead, and its
+reason is always "Hired". A repeated email is caught by the database when saving, not looked up
+first, so two people saving the same email at once cannot both succeed.
+
 ## How an insight is calculated
 
 1. SQL finds each employee's current salary for the given date and groups it by country. It

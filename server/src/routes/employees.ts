@@ -2,9 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import type { Database } from '../db/database.ts'
 import { listEmployees } from '../db/employee-list.ts'
-import { findEmployee } from '../db/employees.ts'
-import { addEmployee } from '../services/employees.ts'
-import { NotFound } from '../services/errors.ts'
+import { addEmployee, editEmployee, openEmployee } from '../services/employees.ts'
 
 /** The largest number that fits in the database's id columns. */
 const maxId = 2_147_483_647
@@ -31,18 +29,24 @@ const listQuery = z
     message: 'Choose a country to sort by salary, because currencies differ',
   })
 
-const newEmployee = z.object({
+const employeeDetails = z.object({
   fullName: requiredText('Enter the full name'),
   email: z.string('Enter a valid email address').trim().pipe(z.email('Enter a valid email address')),
-  countryCode: requiredText('Choose a country'),
   departmentId: chosenId('Choose a department'),
   jobTitleId: chosenId('Choose a job title'),
+})
+
+const newEmployee = employeeDetails.extend({
+  countryCode: requiredText('Choose a country'),
   /** Text such as "85000.50", because a JavaScript number could lose digits. */
   amount: requiredText('Enter the salary'),
   effectiveDate: z
     .iso.date('Enter a date from 1900 onwards')
     .refine((date) => date >= '1900-01-01', 'Enter a date from 1900 onwards'),
 })
+
+/** There is no country here, so one that is sent anyway is dropped. */
+const employeeEdit = employeeDetails.extend({ version: chosenId('Send the version that was opened') })
 
 export function employeeRoutes(db: Database, today: () => string) {
   const routes = Router()
@@ -57,22 +61,22 @@ export function employeeRoutes(db: Database, today: () => string) {
   routes.get('/:id', async (request, response) => {
     const { id } = address.parse(request.params)
 
-    response.json(await openEmployee(id))
+    response.json(await openEmployee(db, id, today()))
   })
 
   routes.post('/', async (request, response) => {
     const { amount, effectiveDate, ...employee } = newEmployee.parse(request.body ?? {})
     const id = await addEmployee(db, employee, { amount, effectiveDate }, today())
 
-    response.status(201).json(await openEmployee(id))
+    response.status(201).json(await openEmployee(db, id, today()))
   })
 
-  async function openEmployee(id: number) {
-    const employee = await findEmployee(db, id, today())
-    if (!employee) throw new NotFound('This employee does not exist')
+  routes.put('/:id', async (request, response) => {
+    const { id } = address.parse(request.params)
+    const { version, ...changes } = employeeEdit.parse(request.body ?? {})
 
-    return employee
-  }
+    response.json(await editEmployee(db, id, version, changes, today()))
+  })
 
   return routes
 }
