@@ -87,3 +87,30 @@ test('pay by country is empty when there are no employees', async () => {
 
   expect(response.body).toEqual({ headcount: 0, totalUsdMinor: 0, ratesAsOf: null, countries: [] })
 })
+
+test('pay for each job title in one country', async () => {
+  const response = await request(app).get('/api/insights/job-titles?country=US')
+
+  expect(response.status).toBe(200)
+  expect(response.body).toEqual({
+    jobTitles: [
+      {
+        jobTitle: 'Manager',
+        currencyCode: 'USD',
+        headcount: 4,
+        medianMinor: 7_500_001,
+        averageMinor: 8_000_000,
+        minMinor: 6_000_000,
+        maxMinor: 11_000_000,
+        totalMinor: 32_000_001,
+      },
+    ],
+  })
+})
+
+test('pay by job title needs a country, because currencies differ', async () => {
+  const response = await request(app).get('/api/insights/job-titles')
+
+  expect(response.status).toBe(400)
+  expect(response.body).toMatchObject({ error: { fields: { country: 'Choose a country' } } })
+})
