@@ -2,6 +2,7 @@ import { NavLink, Route, Routes } from 'react-router'
 import { EmployeePage } from './employees/EmployeePage.tsx'
 import { EmployeesPage } from './employees/EmployeesPage.tsx'
 import { NewEmployeePage } from './employees/NewEmployeePage.tsx'
+import { InsightsPage } from './insights/InsightsPage.tsx'
 
 export function App() {
   return (
@@ -9,9 +10,12 @@ export function App() {
       <header className="border-b">
         <div className="mx-auto flex h-14 max-w-7xl items-center gap-8 px-6">
           <span className="font-semibold text-primary">ACME Salaries</span>
-          <nav>
-            <NavLink to="/" className="text-sm font-medium">
+          <nav className="flex gap-6 text-sm font-medium">
+            <NavLink to="/" className="aria-[current=page]:text-primary">
               Employees
+            </NavLink>
+            <NavLink to="/insights" className="aria-[current=page]:text-primary">
+              Insights
             </NavLink>
           </nav>
         </div>
@@ -21,6 +25,7 @@ export function App() {
           <Route path="/" element={<EmployeesPage />} />
           <Route path="/employees/new" element={<NewEmployeePage />} />
           <Route path="/employees/:id" element={<EmployeePage />} />
+          <Route path="/insights" element={<InsightsPage />} />
         </Routes>
       </main>
     </>

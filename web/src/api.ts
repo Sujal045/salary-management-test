@@ -1,13 +1,18 @@
 import type { listChoices } from '../../server/src/db/choices.ts'
 import type { listEmployees } from '../../server/src/db/employee-list.ts'
+import type { findOutliers, payPerJobTitle } from '../../server/src/db/insights.ts'
 import type { ApiError } from '../../server/src/routes/errors.ts'
 import type { changeSalary as changeSalaryOnServer, openEmployee } from '../../server/src/services/employees.ts'
+import type { payByCountry } from '../../server/src/services/insights.ts'
 
 // The types come from the server, so the page and the API cannot drift apart.
 export type Choices = Awaited<ReturnType<typeof listChoices>>
 export type Employee = Awaited<ReturnType<typeof openEmployee>>
 export type Salary = Employee['salaryHistory'][number]
 export type EmployeeList = Awaited<ReturnType<typeof listEmployees>>
+export type CountryPay = Awaited<ReturnType<typeof payByCountry>>
+export type JobTitlePay = { jobTitles: Awaited<ReturnType<typeof payPerJobTitle>> }
+export type Outliers = Awaited<ReturnType<typeof findOutliers>>
 
 export function fetchChoices() {
   return request<Choices>('/api/choices')
@@ -19,6 +24,18 @@ export function fetchEmployees(query: URLSearchParams) {
 
 export function fetchEmployee(id: string) {
   return request<Employee>(`/api/employees/${id}`)
+}
+
+export function fetchCountryPay() {
+  return request<CountryPay>('/api/insights/countries')
+}
+
+export function fetchJobTitlePay(countryCode: string) {
+  return request<JobTitlePay>(`/api/insights/job-titles?${new URLSearchParams({ country: countryCode })}`)
+}
+
+export function fetchOutliers() {
+  return request<Outliers>('/api/insights/outliers')
 }
 
 /** What the edit form sends. The version is the one that was opened, so newer changes are not overwritten. */

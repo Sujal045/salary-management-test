@@ -151,6 +151,10 @@ first, so two people saving the same email at once cannot both succeed.
 The median and average can fall between two minor units. They are rounded to a whole minor unit
 in SQL, so only integers leave the database.
 
+The insights page only shows these figures; it calculates nothing. The list of people far from the
+median comes with the limits that were used, so the explanation on the page always matches the rule.
+The country chosen for pay by job title is in the page address, so it survives a refresh.
+
 ## Rules that apply everywhere
 
 - **Today's date** is one UTC date. It is read in one place at the edge of the server and passed
