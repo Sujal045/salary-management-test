@@ -7,6 +7,8 @@ export function connectToDatabase() {
   if (!connectionString) throw new Error('DATABASE_URL is not set')
 
   const pool = new Pool({ connectionString })
+  // Neon closes connections when it goes to sleep. Without this, that would stop the whole server.
+  pool.on('error', (error) => console.error('A database connection was lost:', error.message))
 
   return { db: drizzle(pool), close: () => pool.end() }
 }
