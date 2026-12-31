@@ -1,6 +1,6 @@
 # Architecture
 
-This is the plan before any code is written. It is updated when the code teaches us something.
+How the app is built. It started as a plan and was updated whenever the code taught us something.
 The reasons behind the choices are in [trade-offs.md](trade-offs.md).
 
 ## Overview
@@ -175,7 +175,7 @@ One Render Web Service, created by hand in the Render dashboard with these setti
 
 | Setting | Value |
 | --- | --- |
-| Region | Oregon. The database will be created in the same region |
+| Region | Oregon, the same region as the database |
 | Plan | Free |
 | Build command | `npm ci && npm run build` |
 | Start command | `npm start` |
