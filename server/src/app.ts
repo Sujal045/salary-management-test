@@ -1,14 +1,24 @@
 import express from 'express'
+import type { Database } from './db/database.ts'
+import { employeeRoutes } from './routes/employees.ts'
 import { answerNotFound, handleErrors } from './routes/errors.ts'
 
-/** @param webRoot folder that holds the built web page */
-export function createApp(webRoot: string) {
+type Options = {
+  db: Database
+  /** The date as YYYY-MM-DD. The clock is read only here, so tests can choose the date. */
+  today: () => string
+  /** Folder that holds the built web page. */
+  webRoot: string
+}
+
+export function createApp({ db, today, webRoot }: Options) {
   const app = express()
 
   app.get('/api/health', (_request, response) => {
     response.json({ status: 'ok' })
   })
 
+  app.use('/api/employees', employeeRoutes(db, today))
   app.use('/api', answerNotFound)
   app.use(express.static(webRoot))
   app.use(handleErrors)

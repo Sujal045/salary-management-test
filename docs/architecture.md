@@ -30,6 +30,8 @@ flowchart LR
 | Repository | Run SQL and return plain objects. Each save is one transaction | Decide what is allowed |
 | Domain functions | Money, currency conversion, salary change rules | Touch the database, the clock or the network |
 
+When there are no rules to apply, as for the employee list, the route calls the repository directly.
+
 `server` holds the API, the schema and the seed script. `web` holds the React app, and imports
 the API's TypeScript types from `server` as types only, so the two cannot drift apart.
 
