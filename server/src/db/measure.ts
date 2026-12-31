@@ -1,0 +1,36 @@
+import { connectToDatabase } from './connect.ts'
+import { type EmployeeQuery, listEmployees } from './employee-list.ts'
+import { findEmployee } from './employees.ts'
+
+// Times the real queries against the database in DATABASE_URL. It only reads. Results are in docs/performance.md.
+const today = '2026-12-31'
+const runs = 30
+const firstPage = { page: 1, pageSize: 25 }
+const lists: Record<string, EmployeeQuery> = {
+  'First page, by name': firstPage,
+  'Last page, by name': { ...firstPage, page: 400 },
+  'Search "sato"': { ...firstPage, search: 'sato' },
+  'One country, highest salary first': { ...firstPage, countryCode: 'JP', sort: { by: 'salary', direction: 'desc' } },
+  'Country, department and job title': { ...firstPage, countryCode: 'IN', departmentId: 1, jobTitleId: 1 },
+}
+
+const { db, close } = connectToDatabase()
+
+async function measure(name: string, query: () => Promise<unknown>) {
+  await query() // the first run also opens the connection
+  const times = []
+  for (let run = 0; run < runs; run++) {
+    const start = performance.now()
+    await query()
+    times.push(performance.now() - start)
+  }
+  times.sort((a, b) => a - b)
+  console.log(`${name}: median ${times[runs / 2]!.toFixed(1)} ms, slowest ${times.at(-1)!.toFixed(1)} ms`)
+}
+
+try {
+  for (const [name, query] of Object.entries(lists)) await measure(name, () => listEmployees(db, query, today))
+  await measure('One employee with history', () => findEmployee(db, 5_000, today))
+} finally {
+  await close()
+}

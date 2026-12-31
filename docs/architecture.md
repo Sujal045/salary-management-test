@@ -90,8 +90,9 @@ erDiagram
   country, department, job title, employee or currency, a salary of zero or less, and a second
   salary on the same date.
 - **Every employee starts with one salary record**, created in the same transaction.
-- **Index:** the unique constraint on `salary_records (employee_id, effective_date)` also serves
-  the current salary lookup. Any other index must be justified by a measurement in `performance.md`.
+- **Index:** the unique constraint on `salary_records (employee_id, effective_date)` also makes
+  loading one employee faster. We measured others and did not need them: see
+  [performance.md](performance.md).
 
 The tables are defined in `server/src/db/schema.ts`. After changing them, run
 `npm run db:generate -w server` to write a new SQL migration, and commit it. Tests build their
