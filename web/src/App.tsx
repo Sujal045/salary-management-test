@@ -1,20 +1,24 @@
-import { useQuery } from '@tanstack/react-query'
-
-async function checkHealth() {
-  const response = await fetch('/api/health')
-  if (!response.ok) throw new Error(`Health check answered ${response.status}`)
-  return true
-}
+import { NavLink, Route, Routes } from 'react-router'
+import { EmployeesPage } from './employees/EmployeesPage.tsx'
 
 export function App() {
-  const health = useQuery({ queryKey: ['health'], queryFn: checkHealth })
-
   return (
-    <main>
-      <h1>ACME Salary Management</h1>
-      {health.isPending && <p>Checking the service…</p>}
-      {health.isSuccess && <p>Service is up</p>}
-      {health.isError && <p>Service is not responding</p>}
-    </main>
+    <>
+      <header className="border-b">
+        <div className="mx-auto flex h-14 max-w-7xl items-center gap-8 px-6">
+          <span className="font-semibold text-primary">ACME Salaries</span>
+          <nav>
+            <NavLink to="/" className="text-sm font-medium">
+              Employees
+            </NavLink>
+          </nav>
+        </div>
+      </header>
+      <main className="mx-auto max-w-7xl px-6 py-8">
+        <Routes>
+          <Route path="/" element={<EmployeesPage />} />
+        </Routes>
+      </main>
+    </>
   )
 }
